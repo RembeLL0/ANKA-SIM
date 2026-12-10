@@ -603,7 +603,7 @@
       if (auto && auto.padT0 == null) auto.padT0 = v.t;
       padMoved = auto ? Math.abs(v.t - auto.padT0) > 0.2 : false;
       if (v.mode && v.mode !== lastPadMode) { lastPadMode = v.mode; applyPadMode(v.mode); }
-    } else if (pad && !padHint && running) { padHint = true; setMsg("KUMANDA ALGILANDI", "Önce Ayarlar → Kumanda kalibrasyonu yap; o zamana kadar klavye kullanılır"); setTimeout(() => setMsg(null), 3500); }
+    } else if (pad && !padHint && running) { padHint = true; setMsg("KUMANDA ALGILANDI", "Menüden Kumanda ayarları → Kalibrasyonu başlat; o zamana kadar klavye kullanılır"); setTimeout(() => setMsg(null), 3500); }
     const cl = (x) => Math.max(-1, Math.min(1, x)), tt = Math.max(0, Math.min(1, t));
     if (auto && ac && !sitl) {
       const touched = Math.abs(r) > 0.35 || Math.abs(p) > 0.35 || Math.abs(y) > 0.35 || keys.KeyW || keys.KeyS || padMoved;

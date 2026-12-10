@@ -336,6 +336,13 @@
   .gmode .go { background:none; padding:0; border-radius:0; color:inherit; font:600 20px var(--fc); letter-spacing:0; border-bottom:2px solid currentColor; }
   .keys { color:#8d939b; }
   #oyun kbd { border-radius:2px; background:#1b1e22; font-family:var(--f); }
+  #gPad { margin-top:12px; padding:8px 16px; font:600 15px var(--f); border-radius:0; }
+  #gPadT { margin-left:10px; color:#d9d4c7; }
+  #settings { --f:Bahnschrift,"Segoe UI",sans-serif; background:#111315; font-family:var(--f); }
+  #settings .top { border-bottom:4px solid var(--red); padding-bottom:14px; }
+  #settings .top h1 { font-family:"Bahnschrift SemiBold Condensed",Bahnschrift,sans-serif; font-weight:700; letter-spacing:0; }
+  #settings .btn, #settings .hbox, #settings .stk, #settings select, #settings kbd { border-radius:0; }
+  #settings .btn { font-family:var(--f); }
   .board { background:transparent; border:0; border-radius:0; border-top:4px solid #fff; top:24px; }
   .board .tabs { align-items:baseline; gap:16px; border-bottom:1px solid #2c3036; padding:12px 0 0; }
   .board .tabs h4 { margin:0 auto 0 0; font:700 28px var(--fc); color:#fff; }
@@ -379,7 +386,7 @@
         <button class="gmode" data-mode="sinirsiz"><h3>Sınırsız</h3><div class="sub">Günün en yüksek skoru ödül alır</div>
           <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5)</li><li>3 dakika yakıt, her halka +10 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
       </div>
-      <div class="keys"><kbd>W</kbd> <kbd>S</kbd> gaz &nbsp; <kbd>←</kbd> <kbd>→</kbd> dönüş &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> burun &nbsp; <kbd>A</kbd> <kbd>D</kbd> yerde yön &nbsp; <kbd>C</kbd> kamera &nbsp; <kbd>Boşluk</kbd> baştan &nbsp; <kbd>Esc</kbd> duraklat<br>Tuşu bırakınca kanatlar yavaşça düzelir; takla ve spin serbest. Kumanda da takılabilir.</div>
+      <div class="keys"><kbd>W</kbd> <kbd>S</kbd> gaz &nbsp; <kbd>←</kbd> <kbd>→</kbd> dönüş &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> burun &nbsp; <kbd>A</kbd> <kbd>D</kbd> yerde yön &nbsp; <kbd>C</kbd> kamera &nbsp; <kbd>Boşluk</kbd> baştan &nbsp; <kbd>Esc</kbd> duraklat<br>Tuşu bırakınca kanatlar yavaşça düzelir; takla ve spin serbest.<br><button class="btn ghost" id="gPad">Kumanda ayarları</button> <span id="gPadT"></span></div>
     </div>
     <div class="board"><div class="tabs"><h4>Sıralama</h4><button data-lb="gorev" class="on">Görev</button><button data-lb="sinirsiz">Sınırsız</button></div>
       <div class="bd" id="lbBody"></div>
@@ -441,6 +448,19 @@
   }
   $("gBack").onclick = () => { A.fillMain(); A.show("main"); };
   if (window.ANKA_ONLY_GAME) { $("gBack").style.display = "none"; $("pMenu").textContent = "Oyun menüsü"; }   // tanıtım günü sürümü: simülatöre dönüş yok
+  // kumanda: simülatörün kalibrasyon ekranı, dönüşte oyun menüsü
+  let padFromGame = false;
+  $("gPad").onclick = () => { padFromGame = true; document.querySelector('#main [data-go="settings"]').click(); };
+  { const ob = document.querySelector("#settings .back"), nb = ob.cloneNode(true); ob.replaceWith(nb);
+    nb.onclick = () => { if (padFromGame || window.ANKA_ONLY_GAME) { padFromGame = false; open(); } else { A.fillMain(); A.show("main"); } };
+    if (window.ANKA_ONLY_GAME) {
+      nb.textContent = "← Oyun menüsü";
+      document.querySelector("#settings h1").innerHTML = "Kumanda <span>ayarları</span>";
+      const hs = [...document.querySelectorAll("#settings h2")];   // simülatöre özel bölümleri gizle
+      for (const h of hs) if (/Uçuş modu|Klavye/.test(h.textContent)) { h.style.display = "none"; h.nextElementSibling.style.display = "none"; }
+    } }
+  function padInfo() { const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((x) => x); $("gPadT").textContent = p ? "Bağlı: " + p.id.slice(0, 40) : ""; }
+  window.addEventListener("gamepadconnected", padInfo); window.addEventListener("gamepaddisconnected", padInfo);
   scr.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => {
     const n = $("gName").value.trim();
     if (n.length < 2) { $("gName").classList.add("err"); $("gName").focus(); $("gErr").textContent = "Başlamadan önce adını yaz."; return; }
