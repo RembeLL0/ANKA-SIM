@@ -41,6 +41,8 @@
     // oyun için daha çevik: kumanda yüzeyleri daha etkili, atalet daha düşük
     d.surfaces.forEach((s) => { if (s.ctrl && s.ctrl.length) s.maxDeg *= 1.35; });
     d.inertia = d.inertia.map((x) => x * 0.6);
+    // tekerlekler 1,7 kat büyük: dikme bağlantısı (teker merkezi) aynı kalır, alt nokta iner → uçak biraz yükselir
+    d.contacts.forEach((c) => { if (!c.wheel) return; const r0 = c.wheel.r, r1 = r0 * 1.7; c.wheel = Object.assign({}, c.wheel, { r: r1 }); c.p = [c.p[0], c.p[1], c.p[2] + r0 - r1]; });
     if (o.build) d.customBuild = () => o.build(d);
     return d;
   }
@@ -88,7 +90,8 @@
         const r = c.wheel.r, cen = [c.p[0], c.p[1], c.p[2] + r], nose = Math.abs(c.p[1]) < 1e-3;
         rod([cen[0], cen[1] * (nose ? 1 : 0.35), top(cen[0])], [cen[0], cen[1], cen[2]], Math.max(0.006, r * 0.18), col);
         const pv = new THREE.Group(); pv.position.set(...cen); root.add(pv);
-        const w = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 0.7, 16), MAT("#1b1c1f", { roughness: 0.8 })), pv); w.rotation.x = Math.PI / 2;
+        const w = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 0.6, 20), MAT("#1b1c1f", { roughness: 0.85, clearcoat: 0 })), pv); w.rotation.x = Math.PI / 2;
+        const hub = add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, r * 0.66, 14), MAT("#c9ced4", { metalness: 0.5 })), pv); hub.rotation.x = Math.PI / 2;
         anims.push({ pivot: pv, axis: new THREE.Vector3(0, 1, 0), ang: 0, name: nose ? "WheelNose" : c.p[1] > 0 ? "WheelLeft" : "WheelRight" });
       });
     };
