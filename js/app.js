@@ -10,7 +10,7 @@
   };
 
   // ================= AYARLAR =================
-  const S = Object.assign({ expo: 0.3, rate: 0.85, shadows: true, autozoom: true, quality: 1, assist: true,
+  const S = Object.assign({ invPitch: false, expo: 0.3, rate: 0.85, shadows: true, autozoom: true, quality: 1, assist: true,
     cal: null }, store.get("settings", {}));
   const saveS = () => store.set("settings", S);
 
@@ -607,7 +607,7 @@
     if (pad && calOk(pad)) {
       const v = calRead(pad), anyKey = Math.abs(kb.roll) + Math.abs(kb.pitch) + Math.abs(kb.yaw) > 0.01;
       usingPad = true;
-      if (!anyKey) { r = v.r; p = v.p; y = v.y; }
+      if (!anyKey) { r = v.r; p = S.invPitch ? -v.p : v.p; y = v.y; }
       if (!(keys.KeyW || keys.KeyS)) { t = v.t; kb.thr = t; }
       if (auto && auto.padT0 == null) auto.padT0 = v.t;
       padMoved = auto ? Math.abs(v.t - auto.padT0) > 0.2 : false;
@@ -615,7 +615,7 @@
     } else if (isGp(pad)) {
       const v = gpRead(pad), anyKey = Math.abs(kb.roll) + Math.abs(kb.pitch) + Math.abs(kb.yaw) > 0.01;
       usingPad = true;
-      if (!anyKey) { r = v.r; p = v.p; y = v.y; }
+      if (!anyKey) { r = v.r; p = S.invPitch ? -v.p : v.p; y = v.y; }
       kb.thr = Math.max(0, Math.min(1, kb.thr + (v.up - v.down) * dt * 0.8)); t = kb.thr;
       if (v.pause && !gpPausePrev && running) togglePause(); gpPausePrev = v.pause;
       if (!gpHint && running) { gpHint = true; setMsg("OYUN KOLU HAZIR", "Sol çubuk: yatır ve burnu kaldır/indir · R2: gaz ver · L2: gaz azalt · Sağ çubuk: yerde sağa-sola"); setTimeout(() => setMsg(null), 4500); }
@@ -991,13 +991,14 @@
     $("calMode").textContent = C && C.mode ? (C.mode.btn != null ? `Düğme ${C.mode.btn}` : `Eksen ${C.mode.axis}`) + (C.mode.pos3 ? " · 3 konum: Manuel / Yardımlı / Otonom" : " · 2 konum: Yardımlı / Otonom") : "yok (klavyede F / O tuşları)";
     $("dz").value = (C && C.dz) ?? 0.04; $("dzV").textContent = $("dz").value;
     $("dz").oninput = (e) => { if (S.cal) { S.cal.dz = +e.target.value; saveS(); } $("dzV").textContent = e.target.value; };
-    $("expo").value = S.expo; $("rate").value = S.rate; $("shadows").checked = S.shadows; $("autozoom").checked = S.autozoom; $("assist").checked = S.assist; $("quality").value = S.quality;
+    $("expo").value = S.expo; $("rate").value = S.rate; $("shadows").checked = S.shadows; $("autozoom").checked = S.autozoom; $("assist").checked = S.assist; if ($("invPitch")) $("invPitch").checked = S.invPitch; $("quality").value = S.quality;
     const upd = () => { $("expoV").textContent = S.expo; $("rateV").textContent = S.rate; };
     $("expo").oninput = (e) => { S.expo = +e.target.value; upd(); saveS(); };
     $("rate").oninput = (e) => { S.rate = +e.target.value; upd(); saveS(); };
     $("shadows").onchange = (e) => { S.shadows = e.target.checked; renderer.shadowMap.enabled = S.shadows; saveS(); };
     $("autozoom").onchange = (e) => { S.autozoom = e.target.checked; saveS(); };
     $("assist").onchange = (e) => { S.assist = e.target.checked; saveS(); };
+    if ($("invPitch")) $("invPitch").onchange = (e) => { S.invPitch = e.target.checked; saveS(); };
     $("quality").onchange = (e) => { S.quality = +e.target.value; renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * S.quality)); saveS(); };
     upd();
   }
