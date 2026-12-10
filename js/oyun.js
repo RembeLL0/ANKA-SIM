@@ -196,7 +196,7 @@
   const onRunway = (p) => p[0] > RUNWAY.x0 && p[0] < RUNWAY.x1 && Math.abs(p[1] - RUNWAY.y) < RUNWAY.hw;
   const GOREV_SURE = 240;              // sn, sıra beklemesin diye üst sınır
   const KACIRMA_HAKKI = 1;   // görev: ödül için kaçırılabilecek halka sayısı
-  const YAKIT0 = 75, YAKIT_HALKA = 10, YAKIT_MAX = 120, HALKA_OMUR = 20;
+  const YAKIT0 = 180, YAKIT_HALKA = 10, YAKIT_MAX = 240, HALKA_OMUR = 20;
   const RUZGAR = { windSpeed: 1.5, windDir: 0, turb: 0.08 };   // pist yönünden, yandan itmesin
   const ODUL_INIS = 2.2;               // m/s: bundan sert değersen ödül yok
 
@@ -730,11 +730,12 @@
   G.input = function (ac, inp) {
     const t = ac.telemetry(), rr = ac.w[0] / DEGR, qUp = -ac.w[1] / DEGR, [r, p, y, thr] = inp;
     const upright = Math.abs(t.roll) < 75 && Math.abs(t.pitch) < 60;
-    let ail = r - rr / 500;                                          // hafif yatış sönümü
-    if (Math.abs(r) < 0.05 && upright && !ac.onGround) ail += cl(-t.roll / 120, -0.35, 0.35);   // bırakınca yavaşça düzel
-    let elev = p - qUp / 260;
-    if (Math.abs(p) < 0.05 && upright && !ac.onGround) elev += cl((2 - t.pitch) / 90, -0.2, 0.2) + Math.min(0.2, 0.25 * (1 / Math.max(0.5, Math.cos(t.roll * DEGR)) - 1));
-    const rud = y + (ac.onGround ? 0 : 0.12 * r);
+    let ail = r - rr / 380;                                          // hafif yatış sönümü
+    if (r * t.roll > 0 && Math.abs(t.roll) > 60) ail *= 0.6;           // çok yatınca tuş biraz yumuşar (tonoz yine mümkün)
+    if (Math.abs(r) < 0.05 && Math.abs(t.roll) < 135 && Math.abs(t.pitch) < 70 && !ac.onGround) ail += cl(-t.roll / 80, -0.55, 0.55) - rr / 300;   // bırakınca düzel (135°e kadar)   // bırakınca yavaşça düzel
+    let elev = p - qUp / 210;
+    if (Math.abs(p) < 0.05 && upright && !ac.onGround) elev += cl((2 - t.pitch) / 75, -0.25, 0.25) + Math.min(0.2, 0.25 * (1 / Math.max(0.5, Math.cos(t.roll * DEGR)) - 1));
+    const rud = y + (ac.onGround ? 0 : 0.16 * r);
     return [cl(ail, -1, 1), cl(elev, -1, 1), cl(rud, -1, 1), thr];
   };
 
