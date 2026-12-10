@@ -204,7 +204,7 @@
         g.globalCompositeOperation = "destination-out"; g.fillStyle = gr; g.fillRect(0, 0, w, h);
       });
       const mf = new THREE.Mesh(new THREE.PlaneGeometry(260, 200), new THREE.MeshStandardMaterial({ map: mow, transparent: true, opacity: 0.3, roughness: 1, depthWrite: false, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -1 }));
-      mf.rotation.x = -Math.PI / 2; mf.position.copy(T3([35, -10, 0.02])); mf.receiveShadow = true; scene.add(mf);
+      mf.rotation.x = -Math.PI / 2; mf.position.copy(T3([35, -10, 0.0015])); mf.receiveShadow = true; scene.add(mf);
       // pist: asfalt, kenar çizgileri, eşik işaretleri, numaralar
       const rw = canvasTex(256, 2560, (g, w, h) => {
         g.fillStyle = "#3b3f44"; g.fillRect(0, 0, w, h);
@@ -218,7 +218,7 @@
           g.font = "bold 92px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(top ? "36" : "18", 0, 0); g.restore();
         }
       });
-      const rwMat = new THREE.MeshStandardMaterial({ map: rw, roughness: 0.88, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
+      const rwMat = new THREE.MeshStandardMaterial({ map: rw, roughness: 0.88, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const TX = window.ANKA_TEX || {};
       if (TX.asphD) {   // gerçek asfalt fotoğrafı (Poly Haven, CC0): renk detayı + normal haritası, 3,5 m'de bir tekrar
         const ld = new THREE.TextureLoader(), aD = ld.load(TX.asphD), aN = ld.load(TX.asphN);
@@ -234,7 +234,7 @@
         };
       }
       const r = new THREE.Mesh(new THREE.PlaneGeometry(14, 180), rwMat);
-      r.rotation.x = -Math.PI / 2; r.position.copy(T3([30, -8, 0.03])); r.receiveShadow = true; scene.add(r);
+      r.rotation.x = -Math.PI / 2; r.position.copy(T3([30, -8, 0.003])); r.receiveShadow = true; scene.add(r);
       avoid.push([-62, -16, 122, 0]);
       // pist kenarında ANKA-HUT bayrakları (iki sıra)
       {
@@ -277,8 +277,8 @@
       door.position.copy(T3([hx + 8.02, hy, 2.5])); door.rotation.y = -Math.PI / 2; scene.add(door);
       const stripe = new THREE.Mesh(new THREE.PlaneGeometry(14, 0.6), new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.5 }));
       stripe.position.copy(T3([hx + 8.03, hy, 5.6])); stripe.rotation.y = -Math.PI / 2; scene.add(stripe);
-      const apron = new THREE.Mesh(new THREE.PlaneGeometry(22, 24), new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: 0.9 }));
-      apron.rotation.x = -Math.PI / 2; apron.position.copy(T3([hx + 18, hy, 0.025])); apron.receiveShadow = true; scene.add(apron);
+      const apron = new THREE.Mesh(new THREE.PlaneGeometry(22, 24), new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      apron.rotation.x = -Math.PI / 2; apron.position.copy(T3([hx + 18, hy, 0.0025])); apron.receiveShadow = true; scene.add(apron);
       avoid.push([hx - 12, hy - 14, hx + 32, hy + 14]);
     }
     // ---- pilot alanı: takım çadırı, masa, yer istasyonu, bayrak ----

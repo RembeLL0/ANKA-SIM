@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   const RHO = 1.2, G = 9.81, DEG = Math.PI / 180;
+  const SINK = G / 750;   // yerde durağan yay çökmesi (~1,3 cm)
 
   // ---------- küçük vektör / kuaterniyon yardımcıları ----------
   const V = {
@@ -334,7 +335,7 @@
   Aircraft.prototype.resetRunway = function () {
     const R = this.terrain.runway, wz = Math.min(...this.def.contacts.filter((c) => c.wheel).map((c) => c.p[2]));
     this.q = Q.fromEuler(0, 0, R.heading);
-    this.pos = [R.x, R.y, this.terrain.h(R.x, R.y) - wz + 0.004];
+    this.pos = [R.x, R.y, this.terrain.h(R.x, R.y) - wz + SINK + 0.002];
     this.vel = [0, 0, 0]; this.w = [0, 0, 0];
     this.throttle = 0; this.rpmFrac = 0; this.battery = 1; this.time = 0;
     this.crashed = false; this.onGround = true; this.maxG = 1; this.brake = false;
@@ -410,7 +411,7 @@
         const D = this.dmg[pr.z];
         if (D && D.gone) { pr.in = false; continue; }
         const pw = V.add(this.pos, Q.rot(this.q, pr.p));
-        const pen = h(pw[0], pw[1]) - pw[2];
+        const pen = h(pw[0], pw[1]) + SINK - pw[2];   // SINK: yay çökmesini telafi eder, tekerlek yüzeyde görünür
         if (pen <= 0) { pr.in = false; continue; }
         hits.push({ pr, pw, pen });
       }
