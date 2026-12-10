@@ -1,0 +1,43 @@
+{
+  "name": "anka-sim",
+  "productName": "ANKA-SIM",
+  "version": "1.0.0",
+  "description": "ANKA-HUT tanıtım günü uçuş oyunu",
+  "author": "ANKA-HUT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "org.ankahut.ankasim",
+    "productName": "ANKA-SIM",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "js/**",
+      "data/**",
+      "vendor/**",
+      "assets/anka_beyaz.png",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ANKA-SIM"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANKA-SIM</title>
+<style>
+  :root { --red:#c8102e; --red-d:#7a0a12; --ink:#14171c; --panel:rgba(16,19,24,.82); --line:rgba(255,255,255,.12); --txt:#eef1f5; --mut:#9aa3ae; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#0b0d10; color:var(--txt); font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; user-select:none; }
+  #view { position:fixed; inset:0; }
+  .screen { position:fixed; inset:0; display:none; overflow:auto; }
+  .screen.on { display:block; }
+  .bgmenu { background:radial-gradient(ellipse at 70% 20%, #2a3142 0%, #12151b 55%, #0a0c0f 100%); }
+  .brand { position:fixed; right:22px; bottom:16px; font-size:14px; color:var(--mut); letter-spacing:.3px; z-index:50; pointer-events:none; background:rgba(14,17,22,.82); padding:5px 10px; border-radius:8px; }
+  .brand b { color:var(--txt); }
+  /* açılış */
+  #splash.on { display:flex; }
+  #splash { align-items:center; justify-content:center; flex-direction:column; gap:18px; }
+  #splash .logo { font-size:min(14vw,120px); font-weight:900; letter-spacing:4px; line-height:1; }
+  #splash .logo span { color:var(--red); }
+  #splash .sub { color:var(--mut); font-size:18px; letter-spacing:6px; text-transform:uppercase; }
+  #splash .bar { width:min(60vw,420px); height:4px; background:#222831; border-radius:4px; overflow:hidden; margin-top:24px; }
+  #splash .bar i { display:block; height:100%; width:0; background:var(--red); transition:width .25s; }
+  /* menü */
+  .wrap { max-width:1180px; margin:0 auto; padding:34px 24px 80px; }
+  .top { display:flex; align-items:center; gap:16px; margin-bottom:26px; }
+  .top h1 { margin:0; font-size:40px; font-weight:900; letter-spacing:2px; }
+  .top h1 span { color:var(--red); }
+  .sig { display:flex; align-items:center; gap:14px; }
+  .sig img { height:56px; flex:none; }
+  .sig .sep { width:1px; height:44px; background:rgba(255,255,255,.25); }
+  .sig .team { margin-top:6px; font-size:13px; letter-spacing:4px; color:var(--mut); font-weight:700; }
+  #splash .anka { height:min(30vw,200px); margin-bottom:6px; filter:drop-shadow(0 6px 24px rgba(200,16,46,.35)); }
+  .top .back { margin-left:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:18px; }
+  .card { display:flex; gap:16px; align-items:center; background:#1a1f27; border:1px solid var(--line); border-radius:18px; padding:14px; cursor:pointer; transition:.15s; text-align:left; color:var(--txt); font:inherit; }
+  .card:hover { border-color:var(--red); transform:translateY(-2px); background:#202631; }
+  .card.sel { border-color:var(--red); box-shadow:0 0 0 2px var(--red) inset; }
+  .card img, .card .ico { width:150px; height:94px; object-fit:cover; border-radius:12px; background:#0e1116; flex:none; display:flex; align-items:center; justify-content:center; font-size:40px; }
+  .card h3 { margin:0 0 6px; font-size:20px; }
+  .card p { margin:0; color:var(--mut); font-size:14px; line-height:1.4; }
+  .btn { background:var(--red); color:#fff; border:0; border-radius:12px; padding:12px 22px; font:600 16px "Segoe UI",sans-serif; cursor:pointer; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); }
+  .btn:hover { filter:brightness(1.12); }
+  h2 { font-size:20px; margin:28px 0 12px; color:#dfe4ea; }
+  .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  label { color:var(--mut); font-size:14px; }
+  input[type=range] { width:220px; accent-color:var(--red); }
+  select, input[type=number], input[type=text] { background:#0f1217; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; }
+  .val { min-width:60px; display:inline-block; color:var(--txt); }
+  table.map { border-collapse:collapse; width:100%; }
+  table.map td, table.map th { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; font-size:15px; }
+  .axbar { width:160px; height:10px; background:#0f1217; border-radius:6px; position:relative; overflow:hidden; border:1px solid var(--line); }
+  .axbar i { position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--red); }
+  .note { color:var(--mut); font-size:14px; line-height:1.55; }
+  kbd { background:#0f1217; border:1px solid var(--line); border-radius:6px; padding:1px 7px; font:13px Consolas,monospace; }
+  /* uçuş arayüzü */
+  #hud { position:fixed; inset:0; pointer-events:none; display:none; }
+  #hud.on { display:block; }
+  .hbox { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 14px; backdrop-filter:blur(4px); }
+  #tele { left:16px; bottom:16px; display:grid; grid-template-columns:auto auto; gap:2px 16px; font-size:15px; }
+  #tele b { font:700 22px "Segoe UI"; color:#fff; }
+  #tele span { color:var(--mut); align-self:center; }
+  #topbar { left:50%; top:14px; transform:translateX(-50%); display:flex; gap:18px; font-size:14px; color:var(--mut); }
+  #topbar b { color:#fff; }
+  #sticks { left:50%; bottom:16px; transform:translateX(-50%); display:flex; gap:14px; align-items:center; }
+  .stk { width:84px; height:84px; border:1px solid var(--line); border-radius:12px; position:relative; background:rgba(0,0,0,.25); }
+  .stk i { position:absolute; width:14px; height:14px; border-radius:50%; background:var(--red); margin:-7px 0 0 -7px; left:50%; top:50%; }
+  .thr { width:14px; height:84px; border:1px solid var(--line); border-radius:7px; position:relative; overflow:hidden; background:rgba(0,0,0,.25); }
+  .thr i { position:absolute; left:0; right:0; bottom:0; background:#f1c40f; }
+  #msg { left:50%; top:38%; transform:translate(-50%,-50%); text-align:center; display:none; padding:22px 34px; }
+  #msg h2 { margin:0 0 8px; font-size:34px; color:#fff; }
+  #msg p { margin:0; color:var(--mut); }
+  #help { right:16px; bottom:16px; font-size:13px; color:var(--mut); line-height:1.7; }
+  #pause { background:rgba(8,10,13,.78); display:none; align-items:center; justify-content:center; z-index:20; }
+  #pause.on { display:flex; }
+  #pause .col { display:flex; flex-direction:column; gap:12px; width:300px; }
+  #pause h1 { text-align:center; margin:0 0 10px; }
+  /* canlı hasar paneli */
+  #dmgbox { right:16px; top:14px; width:250px; display:none; font-size:13px; }
+  #dmgbox h4 { margin:0 0 6px; font-size:12px; letter-spacing:3px; color:#ff8a8a; }
+  .dr { display:grid; grid-template-columns:1fr 54px 34px; gap:6px; align-items:center; margin:3px 0; color:#dfe4ea; }
+  .dr .bb { height:6px; background:rgba(255,255,255,.08); border-radius:4px; overflow:hidden; }
+  .dr .bb i { display:block; height:100%; }
+  .dr em { font-style:normal; text-align:right; color:var(--mut); }
+  #sitlbar { left:50%; top:62px; transform:translateX(-50%); display:none; gap:8px; align-items:center; pointer-events:auto; font-size:13px; color:#dfe4ea; flex-wrap:wrap; justify-content:center; max-width:94vw; }
+  #sitlbar .sb { padding:6px 12px; font-size:13px; border-radius:9px; }
+  #sitlbar #sitlState { margin-right:6px; }
+  #flash { position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 160px rgba(200,16,46,.0); transition:box-shadow .5s; z-index:5; }
+  /* hasar raporu */
+  #report { background:rgba(8,10,13,.92); z-index:30; }
+  #report .wrap { max-width:1240px; }
+  .rhead { display:flex; align-items:flex-end; gap:18px; flex-wrap:wrap; margin-bottom:18px; }
+  .rhead h1 { margin:0; font-size:34px; font-weight:900; letter-spacing:1px; }
+  .rhead h1 span { color:var(--red); }
+  .rhead .meta { color:var(--mut); font-size:14px; line-height:1.5; }
+  .rhead .acts { margin-left:auto; display:flex; gap:10px; flex-wrap:wrap; }
+  .verdict { display:inline-block; padding:6px 14px; border-radius:20px; font-weight:700; font-size:14px; letter-spacing:.5px; }
+  .chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:14px 0 20px; }
+  .chip { background:#161a21; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+  .chip span { display:block; color:var(--mut); font-size:12px; letter-spacing:1px; text-transform:uppercase; }
+  .chip b { font-size:22px; color:#fff; }
+  .views { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; }
+  .views .vbox { background:#11151b; border:1px solid var(--line); border-radius:14px; padding:10px; }
+  .views .vbox h3 { margin:2px 4px 8px; font-size:13px; color:var(--mut); letter-spacing:2px; text-transform:uppercase; }
+  .views canvas { width:100%; display:block; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin:8px 4px 0; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; }
+  table.rt { width:100%; border-collapse:collapse; margin-top:6px; font-size:14px; }
+  table.rt th { text-align:left; color:var(--mut); font-weight:600; font-size:12px; letter-spacing:1px; text-transform:uppercase; padding:8px 10px; border-bottom:1px solid var(--line); }
+  table.rt td { padding:9px 10px; border-bottom:1px solid rgba(255,255,255,.06); vertical-align:top; line-height:1.45; }
+  table.rt td.p { font-weight:700; white-space:nowrap; }
+  .pct { font-weight:800; font-size:16px; }
+  .tag { display:inline-block; padding:2px 9px; border-radius:10px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .files { font:12.5px Consolas,monospace; color:#ffd479; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .evlog { max-height:300px; overflow:auto; font:13px Consolas,monospace; color:#cfd6de; background:#11151b; border:1px solid var(--line); border-radius:12px; padding:10px 12px; line-height:1.6; }
+  .evlog b { color:#fff; }
+  .tip { background:rgba(241,196,15,.08); border:1px solid rgba(241,196,15,.35); color:#f5e3a1; border-radius:12px; padding:10px 14px; margin:8px 0; font-size:14px; line-height:1.5; }
+  @media (max-width:900px) { .views, .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<!-- açılış -->
+<div id="splash" class="screen bgmenu on">
+  <img class="anka" src="assets/anka_beyaz.png" alt="ANKA-HUT">
+  <div class="logo">ANKA<span>-SIM</span></div>
+  <div class="sub">uçuş simülatörü · ANKA-HUT</div>
+  <div class="bar"><i id="load"></i></div>
+</div>
+
+<!-- ana menü -->
+<div id="main" class="screen bgmenu">
+  <div class="wrap">
+    <div class="top"><div class="sig"><img src="assets/anka_beyaz.png" alt="ANKA-HUT"><div class="sep"></div><div><h1>ANKA<span>-SIM</span></h1><div class="team">ANKA-HUT</div></div></div></div>
+    <div class="grid" id="scenarios"></div>
+    <h2>Diğer</h2>
+    <div class="grid">
+      <button class="card" data-go="custom"><div class="ico">🧭</div><div><h3>Kendi seçimin</h3><p>Uçağı, alanı ve rüzgârı sen seç.</p></div></button>
+      <button class="card" data-go="upload"><div class="ico">📦</div><div><h3>Model yükle</h3><p>Kendi uçağının 3B modelini (.stl / .glb) yükle ve uçur.</p></div></button>
+      <button class="card" data-go="settings"><div class="ico">🎮</div><div><h3>Kumanda ve ayarlar</h3><p>Kumanda / gamepad eşleme, hassasiyet, görüntü.</p></div></button>
+      <button class="card" id="sitlCard"><div class="ico">🛰️</div><div><h3>ArduPilot (SITL) uçuşu</h3><p>Gerçek ArduPilot yazılımı bizim uçağı uçursun (Mission Planner ile görev). Önce klasördeki <b>ArduPilot_Baslat.bat</b>'ı çalıştır.</p><p class="note" id="sitlInfo" style="margin-top:6px;color:#ffd479"></p></div></button>
+    </div>
+  </div>
+</div>
+
+<!-- kendi seçimin -->
+<div id="custom" class="screen bgmenu">
+  <div class="wrap">
+    <div class="top"><h1>Kendi <span>seçimin</span></h1><button class="btn ghost back" data-go="main">← Ana menü</button></div>
+    <h2>Uçak</h2><div class="grid" id="planes"></div>
+    <h2>Alan</h2><div class="grid" id="sceneries"></div>
+    <h2>Hava</h2>
+    <div class="row"><label>Rüzgâr hızı</label><input type="range" id="windSpeed" min="0" max="14" step="0.5" value="2"><span class="val" id="windSpeedV"></span>
+      <label>Yön (nereden)</label><input type="range" id="windDir" min="0" max="355" step="5" value="0"><span class="val" id="windDirV"></span>
+      <label>Türbülans</label><input type="range" id="turb" min="0" max="0.6" step="0.05" value="0.15"><span class="val" id="turbV"></span></div>
+    <div class="row" style="margin-top:24px"><button class="btn" id="flyCustom">Uç ✈</button></div>
+  </div>
+</div>
+
+<!-- model yükle -->
+<div id="upload" class="screen bgmenu">
+  <div class="wrap">
+    <div class="top"><h1>Model <span>yükle</span></h1><button class="btn ghost back" data-go="main">← Ana menü</button></div>
+    <p class="note">CAD'den dışa aktardığın uçak modelini yükle (<b>.stl</b>, <b>.glb</b> veya <b>.gltf</b>). Uçuş davranışı seçtiğin şablondan alınır ve
+      girdiğin kanat açıklığı, ağırlık ve itkiye göre ölçeklenir — tıpkı PicaSim'deki gibi.</p>
+    <div class="row"><input type="file" id="ufile" accept=".stl,.glb,.gltf"><span class="note" id="uinfo"></span></div>
+    <h2>Model ayarları</h2>
+    <div class="row"><label>Ad</label><input type="text" id="uname" value="Benim uçağım"></div>
+    <div class="row"><label>Birim</label><select id="uunit"><option value="0.001">mm</option><option value="0.01">cm</option><option value="1">m</option></select>
+      <label>Burun yönü</label><select id="ufwd"><option>+X</option><option>-X</option><option>+Y</option><option>-Y</option><option>+Z</option><option>-Z</option></select>
+      <label>Yukarı yönü</label><select id="uup"><option>+Z</option><option>+Y</option><option>-Y</option><option>-Z</option><option>+X</option><option>-X</option></select></div>
+    <div class="row"><label>Uçuş şablonu</label><select id="utpl"></select>
+      <label>Kanat açıklığı (m)</label><input type="number" id="uspan" value="1.4" step="0.05" min="0.3" max="6">
+      <label>Ağırlık (kg)</label><input type="number" id="umass" value="1.4" step="0.1" min="0.1" max="25">
+      <label>İtki / ağırlık</label><input type="number" id="utwr" value="0.7" step="0.05" min="0.2" max="2"></div>
+    <div class="row"><label>Renk (dokusuz modeller)</label><input type="color" id="ucol" value="#c8102e"></div>
+    <div class="row" style="margin-top:20px"><button class="btn" id="usave">Listeye ekle ve uç ✈</button></div>
+    <p class="note" id="uwarn"></p>
+  </div>
+</div>
+
+<!-- ayarlar -->
+<div id="settings" class="screen bgmenu">
+  <div class="wrap">
+    <div class="top"><h1>Kumanda <span>ve ayarlar</span></h1><button class="btn ghost back" data-go="main">← Ana menü</button></div>
+    <h2 style="margin-top:6px">Kumanda kalibrasyonu</h2>
+    <p class="note">Kumandanı (RadioMaster vb.) USB ile bağla, <b>joystick / USB HID</b> moduna al ve bir çubuğu oynat. Sonra <b>Kalibrasyonu başlat</b>:
+      sihirbaz her çubuğu tek tek oynatmanı ister, eksenleri, yönleri ve orta noktaları kendisi bulur. Kalibre edilmeyen kumanda kullanılmaz (klavye çalışır).</p>
+    <div class="row"><label>Cihaz</label><span class="val" id="gpname">— bağlı kumanda yok —</span></div>
+    <div class="row"><button class="btn" id="calStart">Kalibrasyonu başlat</button><button class="btn ghost" id="calReset">Kalibrasyonu sil</button><span class="note" id="calInfo"></span></div>
+    <div id="wizard" class="hbox" style="position:relative;display:none;margin:12px 0;padding:18px 20px;border-color:var(--red)">
+      <h3 id="wzTitle" style="margin:0 0 8px;color:#fff"></h3><p id="wzText" style="margin:0 0 12px;font-size:17px;line-height:1.5"></p>
+      <div class="row"><button class="btn" id="wzNext">İleri →</button><button class="btn ghost" id="wzSkip">Atla</button><button class="btn ghost" id="wzCancel">Vazgeç</button>
+        <span id="wzMsg" style="color:#ff8a8a"></span></div>
+    </div>
+    <div class="row" style="align-items:flex-start;gap:28px;margin-top:10px">
+      <div><table class="map"><thead><tr><th>Kanal</th><th>Eksen</th><th>Ters</th><th>Değer</th></tr></thead><tbody id="maptab"></tbody></table>
+        <p class="note">Mod anahtarı: <span id="calMode"></span> · <span id="pvMode"></span></p>
+        <div class="row"><label>Ölü bölge</label><input type="range" id="dz" min="0" max="0.15" step="0.01"><span class="val" id="dzV"></span></div></div>
+      <div style="text-align:center"><div class="row" style="gap:16px"><div class="stk"><i id="pvL"></i></div><div class="stk"><i id="pvR"></i></div></div>
+        <p class="note" style="margin:6px 0 0">Sol: gaz / istikamet · Sağ: irtifa / kanatçık<br>Sağa yatış → nokta SAĞA, burun yukarı → nokta YUKARI</p></div>
+    </div>
+    <p class="note" id="rawAxes" style="font-family:Consolas,monospace;font-size:12px"></p>
+    <h2>Uçuş modu</h2>
+    <div class="row"><label>Yardımlı uçuş (ArduPilot FBWA gibi: bırakınca düzler, yatış ≤45°, burun ≤20°) — uçuşta F tuşu</label><input type="checkbox" id="assist"></div>
+    <h2>Hassasiyet</h2>
+    <div class="row"><label>Expo</label><input type="range" id="expo" min="0" max="0.8" step="0.05"><span class="val" id="expoV"></span>
+      <label>Oran (rate)</label><input type="range" id="rate" min="0.4" max="1" step="0.05"><span class="val" id="rateV"></span></div>
+    <h2>Görüntü</h2>
+    <div class="row"><label>Gölgeler</label><input type="checkbox" id="shadows">
+      <label>Pilot kamerasında otomatik zoom</label><input type="checkbox" id="autozoom">
+      <label>Çizim kalitesi</label><select id="quality"><option value="0.75">Hızlı</option><option value="1">Normal</option><option value="1.5">Yüksek</option></select></div>
+    <h2>Klavye</h2>
+    <p class="note"><kbd>←</kbd><kbd>→</kbd> kanatçık · <kbd>↑</kbd><kbd>↓</kbd> irtifa (↑ = burun aşağı) · <kbd>A</kbd><kbd>D</kbd> istikamet ·
+      <kbd>W</kbd><kbd>S</kbd> gaz · <kbd>Boşluk</kbd> fırlat / pist başı · <kbd>C</kbd> kamera · <kbd>R</kbd> sıfırla · <kbd>F</kbd> yardımlı/manuel · <kbd>O</kbd> otonom · <kbd>H</kbd> hasar · <kbd>Esc</kbd> duraklat</p>
+  </div>
+</div>
+
+<!-- uçuş arayüzü -->
+<div id="hud">
+  <div class="hbox" id="topbar"><span>Uçak <b id="hPlane"></b></span><span>Kamera <b id="hCam"></b></span><span>Mod <b id="hMode">Yardımlı</b></span><span id="hTaskBox" style="display:none">Görev <b id="hTask"></b></span><span><span id="hWindL">Rüzgâr</span> <b id="hWind"></b></span></div>
+  <div class="hbox" id="tele">
+    <span>Hava hızı</span><b id="tSpd">0</b><span>İrtifa</span><b id="tAlt">0</b><span>Dikey hız</span><b id="tVz">0</b>
+    <span>Gaz</span><b id="tThr">0</b><span>Batarya</span><b id="tBat">100</b><span>Süre</span><b id="tTime">0:00</b>
+  </div>
+  <div class="hbox" id="sticks"><div class="thr"><i id="sThr"></i></div><div class="stk"><i id="sL"></i></div><div class="stk"><i id="sR"></i></div></div>
+  <div class="hbox" id="help"><kbd>Boşluk</kbd> <span id="helpLaunch">fırlat</span> · <kbd>C</kbd> kamera · <kbd>R</kbd> sıfırla · <kbd>H</kbd> hasar · <kbd>F</kbd> yardım · <kbd>O</kbd> otonom · <kbd>Esc</kbd> menü</div>
+  <div class="hbox" id="msg"><h2 id="msgT"></h2><p id="msgP"></p></div>
+  <div class="hbox" id="dmgbox"><h4>HASAR</h4><div id="dmglist"></div></div>
+  <div class="hbox" id="sitlbar"><span id="sitlState"></span><button class="btn ghost sb" id="sMission">Görev yükle</button><button class="btn ghost sb" id="sArm">ARM</button><button class="btn sb" id="sAuto">AUTO</button><button class="btn ghost sb" id="sRtl">RTL</button><button class="btn ghost sb" id="sThrow">At</button><button class="btn ghost sb" id="sReset">Ele al</button></div>
+</div>
+<div id="flash"></div>
+<div id="pause" class="screen"><div class="col"><h1>Duraklatıldı</h1>
+  <button class="btn" id="pResume">Devam et</button><button class="btn ghost" id="pAuto">Otonom görev (O)</button><button class="btn ghost" id="pReport">Hasar raporu</button><button class="btn ghost" id="pRelaunch">Yeniden fırlat</button>
+  <button class="btn ghost" id="pCam">Kamera değiştir</button><button class="btn ghost" id="pSettings">Kumanda ayarları</button><button class="btn ghost" id="pMenu">Ana menü</button></div></div>
+
+<!-- hasar raporu -->
+<div id="report" class="screen">
+  <div class="wrap">
+    <div class="rhead">
+      <div><h1>HASAR <span>RAPORU</span></h1><div class="meta" id="rMeta"></div></div>
+      <div class="acts"><button class="btn" id="rSave">Raporu kaydet (.html)</button><button class="btn ghost" id="rAgain">Yeniden fırlat</button><button class="btn ghost" id="rMenu">Ana menü</button></div>
+    </div>
+    <div id="rVerdict"></div>
+    <div class="chips" id="rChips"></div>
+    <div id="rTips"></div>
+    <div class="views">
+      <div class="vbox"><h3>Üstten görünüş</h3><canvas id="rTop" width="900" height="620"></canvas></div>
+      <div class="vbox"><h3>Yandan görünüş</h3><canvas id="rSide" width="700" height="480"></canvas>
+        <div class="legend"><span><i style="background:#2a7a4b"></i>Sağlam</span><span><i style="background:#f1c40f"></i>Hafif</span><span><i style="background:#ff8c1a"></i>Orta</span><span><i style="background:#e8384f"></i>Ağır</span><span><i style="background:repeating-linear-gradient(45deg,#e8384f 0 3px,#3a0d14 3px 6px)"></i>Kırık / koptu</span></div></div>
+    </div>
+    <h2>Parça parça hasar</h2>
+    <table class="rt"><thead><tr><th>Parça</th><th>Hasar</th><th>Durum</th><th>Ne oldu</th><th>Yapılacak · basılacak dosyalar</th></tr></thead><tbody id="rTable"></tbody></table>
+    <div class="two">
+      <div><h2>Yeniden basılacaklar</h2><div id="rPrint"></div></div>
+      <div><h2>Olay kaydı</h2><div class="evlog" id="rLog"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="brand" id="brand">Powered by <b>Ege Çetin</b></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/STLLoader.js"></script>
+<script>window.ANKA_ONLY_GAME = true;</script>
+<script src="data/models.js"></script>
+<script src="data/logo.js"></script>
+<script src="data/textures.js"></script>
+<script src="data/print_parts.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/report.js"></script>
+<script src="js/app.js"></script>
+<script src="js/oyun.js"></script>
+</body>
+</html>
