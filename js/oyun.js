@@ -384,7 +384,7 @@
         <button class="gmode" data-mode="gorev"><h3>Görev</h3><div class="sub">Tamamlayan ödül alır</div>
           <ol><li>Pistten kalk, 8 halkadan sırayla geç</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste in ve dur, 4 dakikan var</li><li>Uçağı parçalamadan bitirirsen ödül senin</li></ol><span class="go">Başla →</span></button>
         <button class="gmode" data-mode="sinirsiz"><h3>Sınırsız</h3><div class="sub">Günün en yüksek skoru ödül alır</div>
-          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5); her halka için 30 sn</li><li>3 dakika yakıt, her halka +10 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
+          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5); her halka için 30 sn</li><li>3 dakika yakıt, her halka +10 sn. 5. halkadan sonra turuncu zor halkalar engellerin dibine gelir, +15 sn verir</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
       </div>
       <div class="keys"><kbd>W</kbd> <kbd>S</kbd> gaz &nbsp; <kbd>←</kbd> <kbd>→</kbd> dönüş &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> burun &nbsp; <kbd>A</kbd> <kbd>D</kbd> yerde yön &nbsp; <kbd>C</kbd> kamera &nbsp; <kbd>Boşluk</kbd> baştan &nbsp; <kbd>Esc</kbd> duraklat<br><b>Oyun kolu (PS / Xbox):</b> sol çubuk yön, R2 gaz ver, L2 gaz azalt, Options duraklat. Takınca çalışır.<br>Tuşu bırakınca kanatlar yavaşça düzelir; takla ve spin serbest.<br><button class="btn ghost" id="gPad">Kumanda ayarları</button> <span id="gPadT"></span></div>
     </div>
@@ -500,7 +500,7 @@
     } else {
       G.list = []; G.gen = { x: ac.pos[0], y: ac.pos[1], dir: 0 }; G.n = 0;
       buildObstacles(randomObstacles()); spawn(); spawn();
-      intro("SINIRSIZ", "W ile gazı aç, hızlanınca ↓ ile kaldır. Her halka +6 sn yakıt. Kule ve balonlara çarpma.");
+      intro("SINIRSIZ", "W ile gazı aç, hızlanınca ↓ ile kaldır. Her halka +10 sn yakıt. 5. halkadan sonra turuncu zor halkalar gelir: engellerin dibindedir, +15 sn yakıt verir.");
     }
     paintRings(); drawHud();
   }
@@ -604,11 +604,29 @@
     G.list.forEach((r, k) => {
       if (r.hit) return;
       const a = k === act;
-      r.mat.color.set(a ? 0xffd23f : 0xffffff); r.mat.opacity = a ? 0.95 : G.mode === "gorev" ? 0.4 : 0.6;
+      r.mat.color.set(r.hard ? (a ? 0xff8a1f : 0xd45f00) : a ? 0xffd23f : 0xffffff); r.mat.opacity = a ? 0.95 : G.mode === "gorev" ? 0.4 : 0.6;
       r.disc.material.opacity = a ? 0.1 : 0;
     });
   }
+  // sınırsız zorluk: 5. halkadan sonra halkalar giderek engellerin dibine konur
+  const ZOR_BASLA = 5, ZOR_EK = 5;   // zor halka geçilince +5 sn fazladan yakıt
+  function spawnHard() {
+    const lvl = Math.min(1, (G.n - ZOR_BASLA) / 12), g = G.gen;
+    const cand = (G.obst || []).filter((o) => o.k !== "pankart").map((o) => ({ o, d: Math.hypot(o.x - g.x, o.y - g.y) }))
+      .filter((c) => c.d > 70 && c.d < 260 && Math.hypot(c.o.x, c.o.y) < 330);
+    if (!cand.length) return false;
+    const { o, d } = cand[Math.floor(Math.random() * cand.length)];
+    const ux = (o.x - g.x) / d, uy = (o.y - g.y) / d, side = Math.random() < 0.5 ? 1 : -1;
+    const gap = 9 - 5.5 * lvl;   // halka kenarı ile engel arası: 9 m → 3,5 m
+    const off = R_RING + o.r + gap, x = o.x - uy * side * off, y = o.y + ux * side * off;
+    const alt = o.k === "kule" ? 14 + Math.random() * Math.max(4, o.h - 26) : o.alt + (Math.random() - 0.5) * 6;
+    if (obstacleNear(x, y, alt, R_RING + 1)) return false;
+    const r = makeRing({ x, y, alt }, g, ++G.n); r.hard = true;
+    G.list.push(r); G.gen = { x, y, dir: Math.atan2(-(y - g.y), x - g.x) * 180 / Math.PI };
+    return true;
+  }
   function spawn() {   // sınırsız: önceki halkadan ileri, merkezden fazla uzaklaşmadan
+    if (G.n >= ZOR_BASLA && Math.random() < Math.min(0.9, 0.35 + 0.06 * (G.n - ZOR_BASLA)) && spawnHard()) return;
     const g = G.gen; let dir = g.dir + (Math.random() - 0.5) * 100, d = 130 + Math.random() * 70;
     let x = g.x + d * Math.cos(dir * Math.PI / 180), y = g.y - d * Math.sin(dir * Math.PI / 180);
     if (Math.hypot(x, y) > 320) {   // merkeze doğru kır
@@ -722,7 +740,8 @@
         if (hit) {
           const center = Math.round(50 * cl(1 - lat / R_RING, 0, 1)), pts = (100 + center) * G.combo;
           G.score += pts; G.rings++; popup(`+${pts}` + (G.combo > 1 ? `  ×${G.combo}` : ""));
-          if (G.fuel > 0) G.fuel = Math.min(YAKIT_MAX, G.fuel + YAKIT_HALKA);
+          if (G.fuel > 0) G.fuel = Math.min(YAKIT_MAX, G.fuel + YAKIT_HALKA + (r.hard ? ZOR_EK : 0));
+          if (r.hard) setTimeout(() => G.on && popup(`Zor halka · +${YAKIT_HALKA + ZOR_EK} sn yakıt`, "#ff9a3c"), 650);
           G.combo = Math.min(5, G.combo + 1); G.best = Math.max(G.best, G.combo);
         } else { G.combo = 1; G.missed++; popup(old ? "Halkanın süresi doldu, çarpan sıfırlandı" : "Iskaladın, çarpan sıfırlandı", "#ff8a8a"); }
         fade(r); G.list.splice(k, 1); k--;
