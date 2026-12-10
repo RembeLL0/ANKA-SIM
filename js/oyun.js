@@ -215,7 +215,7 @@
   const RUNWAY = { x0: -62, x1: 122, y: -8, hw: 8 };
   const onRunway = (p) => p[0] > RUNWAY.x0 && p[0] < RUNWAY.x1 && Math.abs(p[1] - RUNWAY.y) < RUNWAY.hw;
   const GOREV_SURE = 240;              // sn, sıra beklemesin diye üst sınır
-  const YAKIT0 = 180, YAKIT_HALKA = 10, YAKIT_MAX = 240, HALKA_OMUR = 20;
+  const YAKIT0 = 180, YAKIT_HALKA = 10, YAKIT_MAX = 240, HALKA_OMUR = 30;
   const RUZGAR = { windSpeed: 1.5, windDir: 0, turb: 0.08 };   // pist yönünden, yandan itmesin
 
   // ================= ARAYÜZ (enjekte) =================
@@ -384,7 +384,7 @@
         <button class="gmode" data-mode="gorev"><h3>Görev</h3><div class="sub">Tamamlayan ödül alır</div>
           <ol><li>Pistten kalk, 8 halkadan sırayla geç</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste in ve dur, 4 dakikan var</li><li>Uçağı parçalamadan bitirirsen ödül senin</li></ol><span class="go">Başla →</span></button>
         <button class="gmode" data-mode="sinirsiz"><h3>Sınırsız</h3><div class="sub">Günün en yüksek skoru ödül alır</div>
-          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5)</li><li>3 dakika yakıt, her halka +10 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
+          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5); her halka için 30 sn</li><li>3 dakika yakıt, her halka +10 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
       </div>
       <div class="keys"><kbd>W</kbd> <kbd>S</kbd> gaz &nbsp; <kbd>←</kbd> <kbd>→</kbd> dönüş &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> burun &nbsp; <kbd>A</kbd> <kbd>D</kbd> yerde yön &nbsp; <kbd>C</kbd> kamera &nbsp; <kbd>Boşluk</kbd> baştan &nbsp; <kbd>Esc</kbd> duraklat<br><b>Oyun kolu (PS / Xbox):</b> sol çubuk yön, R2 gaz ver, L2 gaz azalt, Options duraklat. Takınca çalışır.<br>Tuşu bırakınca kanatlar yavaşça düzelir; takla ve spin serbest.<br><button class="btn ghost" id="gPad">Kumanda ayarları</button> <span id="gPadT"></span></div>
     </div>
@@ -711,20 +711,23 @@
       // yakıt: kalkıştan sonra akar; bitince motor durur (batarya 0)
       if (G.airborne && G.fuel > 0) { G.fuel = Math.max(0, G.fuel - dt); if (G.fuel === 0) { A.setMsg("YAKIT BİTTİ", "Süzülerek in. Pistte durursan ×2, başka yerde ×1,5"); setTimeout(() => G.on && !G.ending && A.setMsg(null), 3500); } }
       ac.battery = G.fuel > 0 ? 1 : 0;
+      // sıradaki halka (liste başı): süresi sıra ona geldiğinde başlar; ıskalama sadece onda sayılır
+      if (G.list[0] && G.list[0].head == null) G.list[0].head = G.t;
       for (let k = 0; k < G.list.length; k++) {
         const r = G.list[k], lat = cross(r, G.prev, p);
-        const old = G.t - r.born > HALKA_OMUR && k === 0;
-        if ((lat != null && lat < 70) || old) {
-          if (lat != null && lat < R_RING + 0.8) {
-            const center = Math.round(50 * cl(1 - lat / R_RING, 0, 1)), pts = (100 + center) * G.combo;
-            G.score += pts; G.rings++; popup(`+${pts}` + (G.combo > 1 ? `  ×${G.combo}` : ""));
-            if (G.fuel > 0) G.fuel = Math.min(YAKIT_MAX, G.fuel + YAKIT_HALKA);
-            G.combo = Math.min(5, G.combo + 1); G.best = Math.max(G.best, G.combo);
-          } else { G.combo = 1; G.missed++; popup("Iskaladın, çarpan sıfırlandı", "#ff8a8a"); }
-          fade(r); G.list.splice(k, 1); k--;
-          if (old) G.gen = { x: p[0], y: p[1], dir: t.heading };   // kaçırılan halka: yenisini uçağın önüne koy
-          spawn(); G.list.forEach((x, i) => { if (i === 0 && G.t - x.born > HALKA_OMUR - 8) x.born = G.t; }); paintRings();
-        }
+        const hit = lat != null && lat < R_RING + 0.8;
+        const miss = !hit && k === 0 && lat != null && lat < 30;          // halkanın hemen yanından geçti
+        const old = !hit && k === 0 && G.t - r.head > HALKA_OMUR;       // süresi doldu
+        if (!(hit || miss || old)) continue;
+        if (hit) {
+          const center = Math.round(50 * cl(1 - lat / R_RING, 0, 1)), pts = (100 + center) * G.combo;
+          G.score += pts; G.rings++; popup(`+${pts}` + (G.combo > 1 ? `  ×${G.combo}` : ""));
+          if (G.fuel > 0) G.fuel = Math.min(YAKIT_MAX, G.fuel + YAKIT_HALKA);
+          G.combo = Math.min(5, G.combo + 1); G.best = Math.max(G.best, G.combo);
+        } else { G.combo = 1; G.missed++; popup(old ? "Halkanın süresi doldu, çarpan sıfırlandı" : "Iskaladın, çarpan sıfırlandı", "#ff8a8a"); }
+        fade(r); G.list.splice(k, 1); k--;
+        if (old) G.gen = { x: p[0], y: p[1], dir: t.heading };   // süresi dolan halka: yenisini uçağın önüne koy
+        spawn(); if (G.list[0] && G.list[0].head == null) G.list[0].head = G.t; paintRings();
       }
       if (G.airborne && ac.onGround) { G.stopT = t.groundspeed < 0.8 ? G.stopT + dt : 0; if (G.stopT > 1.2) finish(); }
     }
@@ -756,7 +759,8 @@
     const dist = Math.hypot(tx - p[0], ty - p[1]), dz = tz - p[2];
     $("gArrow").style.transform = `rotate(${rel}deg)`;
     const vert = label === "PİST" ? "" : dz > 4 ? " · ⬆ yüksel" : dz < -4 ? " · ⬇ alçal" : " · ✓ irtifa iyi";
-    $("gNavT").innerHTML = `<b>${label}</b> · ${Math.round(dist)} m${vert}`;
+    const kalan = G.mode === "sinirsiz" && r && r.head != null ? Math.ceil(HALKA_OMUR - (G.t - r.head)) : 99;
+    $("gNavT").innerHTML = `<b>${label}</b> · ${Math.round(dist)} m${vert}` + (kalan <= 10 ? ` · <b style="color:#ff8a8a">${Math.max(0, kalan)} sn</b>` : "");
   }
 
   // ================= BİTİŞ =================
