@@ -273,10 +273,10 @@
       const arch = new THREE.Shape(); arch.moveTo(7, 0); arch.absarc(0, 0, 7, 0, Math.PI, false); arch.lineTo(7, 0);
       const body = new THREE.ExtrudeGeometry(arch, { depth: 16, bevelEnabled: false, curveSegments: 32 }); body.translate(0, 0, -8);
       const shell = new THREE.Mesh(body, [endM, metal]); shell.castShadow = shell.receiveShadow = true; hg.add(shell);   // kapalı tek gövde: çatı + iki uç duvar
-      const door = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.6 }));
-      door.position.set(0, 2.5, -8.03); door.rotation.y = Math.PI; hg.add(door);
-      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.6), new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.5 }));
-      stripe.position.set(0, 5.6, -8.03); stripe.rotation.y = Math.PI; hg.add(stripe);   // şeridin üst kenarında kavis 7,5 m: dışarı taşmaz
+      const door = new THREE.Mesh(new THREE.BoxGeometry(8, 5, 0.3), new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      door.position.set(0, 2.5, -8.12); door.castShadow = true; hg.add(door);   // duvardan 25 cm taşan kutu: uzaktan titremez
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.6, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      stripe.position.set(0, 5.6, -8.12); hg.add(stripe);   // şeridin üst kenarında kavis 7,5 m: dışarı taşmaz
       const apron = new THREE.Mesh(new THREE.PlaneGeometry(22, 24), new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       apron.rotation.x = -Math.PI / 2; apron.position.copy(T3([hx + 18, hy, 0.0025])); apron.receiveShadow = true; scene.add(apron);
       avoid.push([hx - 12, hy - 14, hx + 32, hy + 14]); world.hangarRect = [hx - 9, hy - 13, hx + 30, hy + 13];
