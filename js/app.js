@@ -267,19 +267,19 @@
       }
       // hangar: kavisli çatı, ön kapı, kırmızı şerit
       const hx = -22, hy = -46;
-      const metal = new THREE.MeshStandardMaterial({ color: 0xb8bec6, roughness: 0.45, metalness: 0.55 });
-      const roof = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 16, 28, 1, true, 0, Math.PI), metal);
-      roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.position.copy(T3([hx, hy, 0])); roof.castShadow = roof.receiveShadow = true; scene.add(roof);
-      const wall = new THREE.Mesh(new THREE.CircleGeometry(7, 28, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.7, side: THREE.DoubleSide }));
-      wall.position.copy(T3([hx + 8, hy, 0])); wall.rotation.y = Math.PI / 2; scene.add(wall);
-      const back = wall.clone(); back.position.copy(T3([hx - 8, hy, 0])); scene.add(back);
+      const metal = new THREE.MeshStandardMaterial({ color: 0xb8bec6, roughness: 0.45, metalness: 0.55, side: THREE.DoubleSide });
+      const endM = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.7, side: THREE.DoubleSide });
+      const hg = new THREE.Group(); hg.position.copy(T3([hx, hy, terrain.h(hx, hy)])); scene.add(hg);   // yerel: X = genişlik, Y = yukarı, −Z = ön (pist tarafı)
+      const arch = new THREE.Shape(); arch.moveTo(7, 0); arch.absarc(0, 0, 7, 0, Math.PI, false); arch.lineTo(7, 0);
+      const body = new THREE.ExtrudeGeometry(arch, { depth: 16, bevelEnabled: false, curveSegments: 32 }); body.translate(0, 0, -8);
+      const shell = new THREE.Mesh(body, [endM, metal]); shell.castShadow = shell.receiveShadow = true; hg.add(shell);   // kapalı tek gövde: çatı + iki uç duvar
       const door = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.6 }));
-      door.position.copy(T3([hx + 8.02, hy, 2.5])); door.rotation.y = -Math.PI / 2; scene.add(door);
-      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(14, 0.6), new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.5 }));
-      stripe.position.copy(T3([hx + 8.03, hy, 5.6])); stripe.rotation.y = -Math.PI / 2; scene.add(stripe);
+      door.position.set(0, 2.5, -8.03); door.rotation.y = Math.PI; hg.add(door);
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.6), new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.5 }));
+      stripe.position.set(0, 5.6, -8.03); stripe.rotation.y = Math.PI; hg.add(stripe);   // şeridin üst kenarında kavis 7,5 m: dışarı taşmaz
       const apron = new THREE.Mesh(new THREE.PlaneGeometry(22, 24), new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       apron.rotation.x = -Math.PI / 2; apron.position.copy(T3([hx + 18, hy, 0.0025])); apron.receiveShadow = true; scene.add(apron);
-      avoid.push([hx - 12, hy - 14, hx + 32, hy + 14]);
+      avoid.push([hx - 12, hy - 14, hx + 32, hy + 14]); world.hangarRect = [hx - 9, hy - 13, hx + 30, hy + 13];
     }
     // ---- pilot alanı: takım çadırı, masa, yer istasyonu, bayrak ----
     const pl0 = terrain.pilot, ldx = pl0[0] - terrain.launch.x, ldy = pl0[1] - terrain.launch.y, ll = Math.hypot(ldx, ldy) || 1;
@@ -378,6 +378,7 @@
       while (k < nG) {
         const a = rnd() * Math.PI * 2, rr = 3 + Math.pow(rnd(), 0.7) * 70, x = pl0[0] + Math.cos(a) * rr, y = pl0[1] + Math.sin(a) * rr;
         if (terrain.kind === "flat" && x > -62 && x < 122 && y > -16 && y < 0) continue;
+        const hr = world.hangarRect; if (hr && x > hr[0] && x < hr[2] && y > hr[1] && y < hr[3]) continue;   // hangar ve beton zemin temiz kalsın
         const s = 0.7 + rnd() * 0.9; qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
         m4.compose(T3([x, y, terrain.h(x, y)]), qq, new THREE.Vector3(s, s * (0.7 + rnd() * 0.8), s)); gm.setMatrixAt(k, m4);
         const kb = 0.75 + rnd() * 0.45; cc.setRGB(kb * (0.95 + rnd() * 0.15), kb, kb * (0.85 + rnd() * 0.15)); gm.setColorAt(k, cc); k++;
