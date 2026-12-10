@@ -247,7 +247,8 @@
           g.fillText("ANKA", tx, h * 0.36); g.font = "700 " + (logo ? 52 : 60) + "px Segoe UI, Arial"; g.fillText("HUT", tx, h * 0.62);
         };
         const ft = canvasTex(512, 320, (g, w, h) => drawFlag(g, w, h, null));
-        const fg = new THREE.PlaneGeometry(2.6, 1.6, 20, 6); fg.translate(1.3, 0, 0);
+        const fg = new THREE.PlaneGeometry(2.6, 1.6, 32, 10); fg.translate(1.3, 0, 0);
+        world.rflags = [];
         const fm = new THREE.MeshStandardMaterial({ map: ft, side: THREE.FrontSide, roughness: 0.8 });
         const cvB = document.createElement("canvas"); cvB.width = 512; cvB.height = 320; drawFlag(cvB.getContext("2d"), 512, 320, null);
         const ftB = new THREE.CanvasTexture(cvB); ftB.encoding = THREE.sRGBEncoding; ftB.wrapS = THREE.RepeatWrapping; ftB.repeat.x = -1;   // arka yüz: yazı ters görünmesin
@@ -258,9 +259,10 @@
           if (Math.hypot(x - terrain.pilot[0], yy - terrain.pilot[1]) < 16) continue;   // pilotun önünü kapatmasın
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 6.5, 8), pm); pole.position.copy(T3([x, yy, 3.25])); pole.castShadow = true; scene.add(pole);
           const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), pm); ball.position.copy(T3([x, yy, 6.55])); scene.add(ball);
-          for (const mt of [fm, fmB]) { const f = new THREE.Mesh(fg, mt); f.position.copy(T3([x, yy, 5.6])); f.rotation.y = yy < -8 ? 0 : Math.PI; f.castShadow = mt === fm; scene.add(f); }   // bez pistten dışa doğru dalgalansın
+          const g1 = fg.clone(); world.rflags.push({ g: g1, ph: Math.random() * 6.28, sp: 0.85 + Math.random() * 0.3 });
+          for (const mt of [fm, fmB]) { const f = new THREE.Mesh(g1, mt); f.position.copy(T3([x, yy, 5.6])); f.rotation.y = yy < -8 ? 0 : Math.PI; f.castShadow = mt === fm; scene.add(f); }
         }
-        world.rflag = fg; world.rflagBase = fg.attributes.position.array.slice();
+        world.rflagBase = fg.attributes.position.array.slice();
         avoid.push([-52, -24, 100, 8]);
       }
       // hangar: kavisli çatı, ön kapı, kırmızı şerit
@@ -295,18 +297,6 @@
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.23), new THREE.MeshBasicMaterial({ color: 0x3d8fe0 })); scr.position.set(-0.2, 0.91, -0.12); scr.rotation.x = -0.25; grp.add(scr);
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.3), new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.6 })); box.position.set(0.35, 0.9, 0); grp.add(box);
       grp.position.copy(T3([tx, ty, tz])); grp.rotation.y = Math.atan2(back[1], back[0]); scene.add(grp);
-      // bayrak
-      const fx = at(4, -10), fz = terrain.h(fx[0], fx[1]);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 5, 8), legM); pole.position.copy(T3([fx[0], fx[1], fz + 2.5])); scene.add(pole);
-      const flagT = canvasTex(256, 160, (g, w, h) => {
-        g.fillStyle = "#c8102e"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#fff"; g.font = "900 40px Segoe UI, Arial"; g.textAlign = "center"; g.fillText("ANKA-HUT", w / 2, h / 2 + 4);
-        g.font = "600 18px Segoe UI, Arial"; g.fillText("TEKNOFEST", w / 2, h / 2 + 34);
-      });
-      const flagG = new THREE.PlaneGeometry(1.6, 1, 16, 4);
-      const flag = new THREE.Mesh(flagG, new THREE.MeshStandardMaterial({ map: flagT, side: THREE.DoubleSide, roughness: 0.8 }));
-      flag.position.copy(T3([fx[0], fx[1], fz + 4.45])); flag.position.x += 0.8; flag.castShadow = true; scene.add(flag);
-      world.flag = flag; world.flagBase = flagG.attributes.position.array.slice();
       avoid.push([pl0[0] - 14, pl0[1] - 14, pl0[0] + 14, pl0[1] + 14]);
     }
 
@@ -432,15 +422,17 @@
     const ws = world.windSpeed;
     world.sock.rotation.y = world.sockYaw + Math.sin(t * 1.7) * 0.12 * (1 + ws * 0.05);
     world.sock.rotation.z = -Math.max(0, 0.9 - ws * 0.12) + Math.sin(t * 2.3) * 0.05;
-    if (world.rflag) {
-      const p = world.rflag.attributes.position, b = world.rflagBase;
-      for (let i = 0; i < p.count; i++) { const x = b[3 * i]; p.setZ(i, Math.sin(x * 2.4 - t * (3 + ws * 0.4)) * 0.11 * x); }
-      p.needsUpdate = true; world.rflag.computeVertexNormals();
-    }
-    if (world.flag) {
-      const p = world.flag.geometry.attributes.position, b = world.flagBase;
-      for (let i = 0; i < p.count; i++) { const x = b[3 * i] + 0.8; p.setZ(i, Math.sin(x * 4 - t * (3 + ws * 0.4)) * 0.09 * x); }
-      p.needsUpdate = true; world.flag.geometry.computeVertexNormals();
+    if (world.rflags && world.rflags.length) {
+      const b = world.rflagBase, L = 2.6;
+      for (const F of world.rflags) {
+        const p = F.g.attributes.position, tt = t * F.sp + F.ph, gust = 0.55 + 0.45 * Math.sin(tt * 0.45) * Math.sin(tt * 0.23 + 1.3), w = (3.2 + ws * 0.5) * (0.8 + 0.4 * gust); F.q = (F.q || 0) + dt * w * F.sp; const q = F.q;   // dalga fazı birikerek ilerler (hız değişince sıçramasın)
+        for (let i = 0; i < p.count; i++) {
+          const x = b[3 * i], y = b[3 * i + 1], u = x / L, a = (0.1 + 0.16 * gust) * Math.pow(u, 1.15);
+          const z = a * (Math.sin(u * 6.5 - q) + 0.35 * Math.sin(u * 13 - q * 1.6 + y * 1.8) + 0.12 * Math.sin(u * 23 - q * 2.3 + y * 3));
+          p.setXYZ(i, x * (1 - 0.05 * Math.abs(z)), y - u * u * (0.32 - 0.22 * gust) + 0.03 * Math.sin(u * 5 - q + y), z);   // uç kısım hafif sarkar
+        }
+        p.needsUpdate = true; F.g.computeVertexNormals();
+      }
     }
   }
 
