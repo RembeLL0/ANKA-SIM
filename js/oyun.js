@@ -90,8 +90,8 @@
         const r = c.wheel.r, cen = [c.p[0], c.p[1], c.p[2] + r], nose = Math.abs(c.p[1]) < 1e-3;
         rod([cen[0], cen[1] * (nose ? 1 : 0.35), top(cen[0])], [cen[0], cen[1], cen[2]], Math.max(0.006, r * 0.18), col);
         const pv = new THREE.Group(); pv.position.set(...cen); root.add(pv);
-        const w = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 0.6, 20), MAT("#1b1c1f", { roughness: 0.85, clearcoat: 0 })), pv); w.rotation.x = Math.PI / 2;
-        const hub = add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, r * 0.66, 14), MAT("#c9ced4", { metalness: 0.5 })), pv); hub.rotation.x = Math.PI / 2;
+        const w = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 0.6, 20), MAT("#1b1c1f", { roughness: 0.85, clearcoat: 0 })), pv);   // silindir ekseni y = aks (sol-sağ)
+        const hub = add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, r * 0.66, 14), MAT("#c9ced4", { metalness: 0.5 })), pv);
         anims.push({ pivot: pv, axis: new THREE.Vector3(0, 1, 0), ang: 0, name: nose ? "WheelNose" : c.p[1] > 0 ? "WheelLeft" : "WheelRight" });
       });
     };
