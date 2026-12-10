@@ -1,7 +1,7 @@
 {
   "name": "anka-sim",
   "productName": "ANKA-SIM",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "ANKA-HUT tanıtım günü uçuş oyunu",
   "author": "ANKA-HUT",
   "main": "main.js",

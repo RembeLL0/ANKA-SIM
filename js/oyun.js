@@ -195,7 +195,6 @@
   const RUNWAY = { x0: -62, x1: 122, y: -8, hw: 8 };
   const onRunway = (p) => p[0] > RUNWAY.x0 && p[0] < RUNWAY.x1 && Math.abs(p[1] - RUNWAY.y) < RUNWAY.hw;
   const GOREV_SURE = 240;              // sn, sıra beklemesin diye üst sınır
-  const KACIRMA_HAKKI = 1;   // görev: ödül için kaçırılabilecek halka sayısı
   const YAKIT0 = 180, YAKIT_HALKA = 10, YAKIT_MAX = 240, HALKA_OMUR = 20;
   const RUZGAR = { windSpeed: 1.5, windDir: 0, turb: 0.08 };   // pist yönünden, yandan itmesin
   const ODUL_INIS = 2.2;               // m/s: bundan sert değersen ödül yok
@@ -292,7 +291,7 @@
       <div class="glab">MOD</div>
       <div class="gmodes">
         <button class="gmode" data-mode="gorev"><h3>Görev</h3><div class="sub">Tamamlayan ödül alır</div>
-          <ol><li>Pistten kalk, 8 halkadan sırayla geç. En fazla 1 halka kaçırabilirsin</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste yumuşak in ve dur, 4 dakikan var</li><li>Uçak sağlam ve iniş yumuşaksa ödül senin</li></ol><span class="go">BAŞLA</span></button>
+          <ol><li>Pistten kalk, 8 halkadan sırayla geç</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste yumuşak in ve dur, 4 dakikan var</li><li>Uçak sağlam ve iniş yumuşaksa ödül senin</li></ol><span class="go">BAŞLA</span></button>
         <button class="gmode" data-mode="sinirsiz"><h3>Sınırsız</h3><div class="sub">Günün en yüksek skoru ödül alır</div>
           <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5)</li><li>45 sn yakıt, her halka +6 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">BAŞLA</span></button>
       </div>
@@ -518,10 +517,6 @@
     const r = makeRing({ x, y, alt }, g, ++G.n);
     G.list.push(r); G.gen = { x, y, dir };
   }
-  function missRing(r) {   // görev: kaçırılan halka kırmızı yanıp kaybolur, puan yok
-    r.hit = true; G.missed++; r.mat.color.set(0xff5a5a); r.mat.opacity = 0.45; r.disc.material.opacity = 0;
-    popup(G.missed <= KACIRMA_HAKKI ? "Halkayı kaçırdın · kaçırma hakkın bitti" : "Halkayı kaçırdın · ödül hakkı gitti", "#ff8a8a"); setTimeout(() => ringGroup && ringGroup.remove(r.grp), 1200);
-  }
   function fade(r) { r.hit = true; r.mat.color.set(0x3ccf6e); r.mat.opacity = 0.35; r.disc.material.opacity = 0; setTimeout(() => ringGroup && ringGroup.remove(r.grp), 1200); }
 
   function cross(r, p0, p1) {   // önceki → şimdiki konum halka düzlemini (+ yönde) kesti mi? kesişmede merkeze uzaklık
@@ -594,20 +589,12 @@
 
     if (G.mode === "gorev") {
       ac.battery = 1;                                     // görevde batarya derdi yok
-      // sıradaki halkadan ya da ilerideki bir halkadan geçti mi? kaçırılan halka geride kalır, oyun sonrakine geçer
-      let moved = false;
-      for (let k = G.idx; k < G.list.length && !moved; k++) {
-        const rk = G.list[k], lat = cross(rk, G.prev, p);
-        if (lat == null) continue;
-        if (lat < R_RING + 0.8) {
-          for (let j = G.idx; j < k; j++) missRing(G.list[j]);
+      const r = G.list[G.idx];
+      if (r) {
+        const lat = cross(r, G.prev, p);
+        if (lat != null && lat < R_RING + 0.8) {
           const center = Math.round(50 * cl(1 - lat / R_RING, 0, 1)); G.score += 100 + center; G.rings++;
-          popup(`+${100 + center}`); fade(rk); G.idx = k + 1; moved = true;
-        } else if (k === G.idx && lat < 60) { missRing(rk); G.idx++; moved = true; }
-      }
-      if (moved) {
-        paintRings();
-        {
+          popup(`+${100 + center}`); fade(r); G.idx++; paintRings();
           if (G.idx === G.list.length) { G.landPhase = true; ac.stats.lastImpact = 0; A.setMsg("PİSTE İN", "Gazı azalt (S), yavaşça alçal ve pistte dur"); setTimeout(() => G.on && !G.ending && A.setMsg(null), 3500); }
         }
       }
@@ -677,10 +664,10 @@
       const tb = Math.max(0, Math.round((GOREV_SURE - G.t) * 3)), rwb = rw ? 200 : 0, pen = Math.min(500, Math.round(dm.sum * 2));
       rows.push([`Halkalar (${G.rings}/${COURSE.length})`, G.score], ["Süre", `+${tb}`], [`İniş (${vi.toFixed(1)} m/s ile değdin)`, `+${soft}`], [rw ? "Pistte durdun" : "Pist dışında durdun", `+${rwb}`]);
       if (pen) rows.push(["Hasar", `−${pen}`]);
-      const score = Math.max(0, G.score + tb + soft + rwb - pen), odul = rw && !dm.broken && vi <= ODUL_INIS && G.missed <= KACIRMA_HAKKI;
+      const score = Math.max(0, G.score + tb + soft + rwb - pen), odul = rw && !dm.broken && vi <= ODUL_INIS;
       show("GÖREV", "Görev tamamlandı", score, rows,
         odul ? "<b>Ödül hakkı kazandın</b>Bu ekranı masadaki arkadaşlara göster." : null,
-        odul ? null : G.missed > KACIRMA_HAKKI ? `${G.missed} halkayı kaçırdın. Ödül için en fazla ${KACIRMA_HAKKI} halka kaçırabilirsin.` : !rw ? "Ödül için pistin üstünde durman gerekiyor." : dm.broken ? "Uçakta kırık parça var. Ödül için uçağı sağlam indirmen gerekiyor." : `İniş çok sertti (${vi.toFixed(1)} m/s). Ödül için ${ODUL_INIS} m/s altında değmen gerekiyor.`, { odul });
+        odul ? null : !rw ? "Ödül için pistin üstünde durman gerekiyor." : dm.broken ? "Uçakta kırık parça var. Ödül için uçağı sağlam indirmen gerekiyor." : `İniş çok sertti (${vi.toFixed(1)} m/s). Ödül için ${ODUL_INIS} m/s altında değmen gerekiyor.`, { odul });
     } else {
       const ok = !dm.broken, mult = ok ? (rw ? 2 : 1.5) : 1;
       rows.push([`Halkalar (${G.rings}), en yüksek çarpan ×${G.best || 1}`, G.score], [ok ? (rw ? "Pistte durdun" : "Pist dışına güvenli iniş") : "Sert iniş, kırık parça var", `×${mult}`]);
