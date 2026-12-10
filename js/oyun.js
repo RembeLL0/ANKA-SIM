@@ -197,7 +197,6 @@
   const GOREV_SURE = 240;              // sn, sıra beklemesin diye üst sınır
   const YAKIT0 = 180, YAKIT_HALKA = 10, YAKIT_MAX = 240, HALKA_OMUR = 20;
   const RUZGAR = { windSpeed: 1.5, windDir: 0, turb: 0.08 };   // pist yönünden, yandan itmesin
-  const ODUL_INIS = 2.2;               // m/s: bundan sert değersen ödül yok
 
   // ================= ARAYÜZ (enjekte) =================
   const css = document.createElement("style");
@@ -276,28 +275,93 @@
   #oyunSon td:last-child { text-align:right; font-weight:700; color:#fff; }
   #oyunSon .acts { display:flex; gap:10px; }
   #oyunSon .btn, #oyun .btn { border-radius:6px; }
-  @media (max-width:980px) { .glay, .gplanes, .gmodes { grid-template-columns:1fr; } .board { position:static; } }`;
+  @media (max-width:980px) { .glay, .gplanes, .gmodes { grid-template-columns:1fr; } .board { position:static; } }
+  /* --- sade arayüz: Bahnschrift, düz renkler, köşesiz --- */
+  #oyun, #oyunSon, #hud.game, .brand, #splash { --f:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif; --fc:"Bahnschrift SemiBold Condensed",Bahnschrift,"Arial Narrow",sans-serif; }
+  #oyun { background:#111315; font-family:var(--f); }
+  #oyun .wrap { padding-top:0; }
+  #oyun .top { margin:0 0 30px; padding:22px 0 16px; border-bottom:4px solid var(--red); }
+  #oyun .sig .sep { display:none; }
+  #oyun .sig img { height:46px; }
+  #oyun .top h1 { font-family:var(--fc); font-size:44px; font-weight:700; letter-spacing:0; line-height:1; }
+  .glay { grid-template-columns:minmax(0,1fr) 340px; gap:40px; }
+  .glab { font:600 22px var(--fc); letter-spacing:0; color:#fff; margin:34px 0 12px; gap:10px; }
+  .glab::after { display:none; }
+  .glab em { font-style:normal; color:var(--red); font-size:30px; line-height:1; }
+  #gName { font:400 26px var(--f); background:transparent; border:0; border-bottom:2px solid #3a3f46; border-radius:0; padding:6px 2px; max-width:480px; }
+  #gName:focus, #gName.err { border-bottom-color:var(--red); }
+  .gplanes { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  @media (max-width:1250px) { .gplanes { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .gpl { display:block; background:#1b1e22; border:0; border-radius:0; outline:2px solid transparent; outline-offset:-2px; }
+  .gpl:hover { outline-color:#4a5058; }
+  .gpl.sel { outline-color:#fff; box-shadow:none; }
+  .gpl img { width:100%; height:118px; min-height:0; background:#23272c; }
+  .gpl .tx { padding:10px 12px 12px; }
+  .gpl h3 { font:600 24px var(--fc); display:flex; justify-content:space-between; align-items:center; }
+  .gpl.sel h3::after { content:"Seçili"; font:600 12px var(--f); background:var(--red); color:#fff; padding:2px 6px; }
+  .gpl .spec { min-height:30px; }
+  .gpl p { font-size:13px; color:#b9bec5; min-height:54px; }
+  .stt { grid-template-columns:1fr auto; gap:2px 10px; font-size:13px; color:#8d939b; border-top:1px solid #2c3036; padding-top:8px; }
+  .bars { gap:2px; }
+  .bars i { width:10px; height:10px; max-width:none; flex:none; background:#30353b; border-radius:0; }
+  .bars i.on, .gpl.sel .bars i.on { background:#d9d4c7; }
+  .gmodes { gap:10px; }
+  .gmode { border:0; border-radius:0; padding:18px 20px 18px; }
+  .gmode[data-mode=gorev] { background:var(--red); }
+  .gmode[data-mode=sinirsiz] { background:#e6e1d4; color:#16181b; }
+  .gmode:hover { filter:brightness(1.08); border:0; }
+  .gmode h3 { font:700 34px var(--fc); letter-spacing:0; }
+  .gmode .sub { color:inherit; opacity:.8; font-size:15px; }
+  .gmode ol { color:inherit; opacity:.92; }
+  .gmode .go { background:none; padding:0; border-radius:0; color:inherit; font:600 20px var(--fc); letter-spacing:0; border-bottom:2px solid currentColor; }
+  .keys { color:#8d939b; }
+  #oyun kbd { border-radius:2px; background:#1b1e22; font-family:var(--f); }
+  .board { background:transparent; border:0; border-radius:0; border-top:4px solid #fff; top:24px; }
+  .board .tabs { align-items:baseline; gap:16px; border-bottom:1px solid #2c3036; padding:12px 0 0; }
+  .board .tabs h4 { margin:0 auto 0 0; font:700 28px var(--fc); color:#fff; }
+  .board .tabs button { flex:none; font:600 16px var(--f); letter-spacing:0; padding:0 0 10px; }
+  .board .bd { padding:4px 0 10px; }
+  .board td { padding:10px 4px; border-bottom:1px solid #22262b; }
+  .board td.r { font:700 20px var(--fc); width:34px; }
+  .board td.s { font:700 20px var(--fc); }
+  .board .ft { padding:10px 0; border-top:0; }
+  #oyunSon .box { border:0; border-radius:0; border-top:6px solid var(--red); background:#15171a; font-family:var(--f); }
+  #oyunSon .lbl { letter-spacing:0; font-size:15px; }
+  #oyunSon h1 { font:700 34px var(--fc); }
+  #oyunSon .sc { font:700 80px var(--fc); }
+  #oyunSon .prize, #oyunSon .btn, #oyun .btn { border-radius:0; }
+  #oyunSon .btn { font-family:var(--f); }
+  #hud.game .hbox { border-radius:3px; background:rgba(12,13,15,.8); border:0; font-family:var(--f); }
+  #hud.game #tele b, #gHud b { font-family:var(--fc); font-weight:700; }
+  #gHud .k { letter-spacing:0; font-size:12px; }
+  .brand { background:none; padding:0; font-family:var(--f); font-size:13px; }
+  #splash .anka { filter:none; }
+  #splash.bgmenu, #splash { background:#111315; }
+  #splash .logo { font-family:var(--fc); letter-spacing:0; }
+  #splash .sub { letter-spacing:1px; text-transform:none; font-family:var(--f); }
+  #splash .bar { border-radius:0; height:3px; }
+  @media (max-width:980px) { .glay { grid-template-columns:1fr; } }`;
   document.head.appendChild(css);
 
   const scr = document.createElement("div"); scr.id = "oyun"; scr.className = "screen bgmenu";
   scr.innerHTML = `<div class="wrap">
-    <div class="top"><div class="sig"><img src="assets/anka_beyaz.png" alt="ANKA-HUT"><div class="sep"></div><div><h1>ANKA<span>-SIM</span></h1><div class="team">TANITIM GÜNÜ</div></div></div>
+    <div class="top"><div class="sig"><img src="assets/anka_beyaz.png" alt="ANKA-HUT"><div class="sep"></div><h1>ANKA<span>-SIM</span></h1></div>
       <button class="btn ghost back" id="gBack">Simülatöre dön</button></div>
     <div class="glay"><div>
-      <div class="glab">PİLOT</div>
+      <div class="glab"><em>1</em>Pilot adı</div>
       <input type="text" id="gName" maxlength="18" placeholder="Adın ve soyadın" autocomplete="off"><div class="gerr" id="gErr"></div>
-      <div class="glab">UÇAK</div>
+      <div class="glab"><em>2</em>Uçağını seç</div>
       <div class="gplanes" id="gPlanes"></div>
-      <div class="glab">MOD</div>
+      <div class="glab"><em>3</em>Modu seç ve uç</div>
       <div class="gmodes">
         <button class="gmode" data-mode="gorev"><h3>Görev</h3><div class="sub">Tamamlayan ödül alır</div>
-          <ol><li>Pistten kalk, 8 halkadan sırayla geç</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste yumuşak in ve dur, 4 dakikan var</li><li>Uçak sağlam ve iniş yumuşaksa ödül senin</li></ol><span class="go">BAŞLA</span></button>
+          <ol><li>Pistten kalk, 8 halkadan sırayla geç</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste in ve dur, 4 dakikan var</li><li>Uçağı parçalamadan bitirirsen ödül senin</li></ol><span class="go">Başla →</span></button>
         <button class="gmode" data-mode="sinirsiz"><h3>Sınırsız</h3><div class="sub">Günün en yüksek skoru ödül alır</div>
-          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5)</li><li>45 sn yakıt, her halka +6 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">BAŞLA</span></button>
+          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5)</li><li>3 dakika yakıt, her halka +10 sn; engellere dikkat</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
       </div>
       <div class="keys"><kbd>W</kbd> <kbd>S</kbd> gaz &nbsp; <kbd>←</kbd> <kbd>→</kbd> dönüş &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> burun &nbsp; <kbd>A</kbd> <kbd>D</kbd> yerde yön &nbsp; <kbd>C</kbd> kamera &nbsp; <kbd>Boşluk</kbd> baştan &nbsp; <kbd>Esc</kbd> duraklat<br>Tuşu bırakınca kanatlar yavaşça düzelir; takla ve spin serbest. Kumanda da takılabilir.</div>
     </div>
-    <div class="board"><div class="tabs"><button data-lb="gorev" class="on">GÖREV</button><button data-lb="sinirsiz">SINIRSIZ</button></div>
+    <div class="board"><div class="tabs"><h4>Sıralama</h4><button data-lb="gorev" class="on">Görev</button><button data-lb="sinirsiz">Sınırsız</button></div>
       <div class="bd" id="lbBody"></div>
       <div class="ft"><button id="gCsv">Listeyi indir (CSV)</button><button id="gReset">Listeyi sıfırla</button></div></div>
     </div>
@@ -664,10 +728,10 @@
       const tb = Math.max(0, Math.round((GOREV_SURE - G.t) * 3)), rwb = rw ? 200 : 0, pen = Math.min(500, Math.round(dm.sum * 2));
       rows.push([`Halkalar (${G.rings}/${COURSE.length})`, G.score], ["Süre", `+${tb}`], [`İniş (${vi.toFixed(1)} m/s ile değdin)`, `+${soft}`], [rw ? "Pistte durdun" : "Pist dışında durdun", `+${rwb}`]);
       if (pen) rows.push(["Hasar", `−${pen}`]);
-      const score = Math.max(0, G.score + tb + soft + rwb - pen), odul = rw && !dm.broken && vi <= ODUL_INIS;
+      const score = Math.max(0, G.score + tb + soft + rwb - pen), odul = !dm.broken;
       show("GÖREV", "Görev tamamlandı", score, rows,
         odul ? "<b>Ödül hakkı kazandın</b>Bu ekranı masadaki arkadaşlara göster." : null,
-        odul ? null : !rw ? "Ödül için pistin üstünde durman gerekiyor." : dm.broken ? "Uçakta kırık parça var. Ödül için uçağı sağlam indirmen gerekiyor." : `İniş çok sertti (${vi.toFixed(1)} m/s). Ödül için ${ODUL_INIS} m/s altında değmen gerekiyor.`, { odul });
+        odul ? null : "Uçakta kırık parça var. Ödül için uçağı parçalamadan indirmen gerekiyor.", { odul });
     } else {
       const ok = !dm.broken, mult = ok ? (rw ? 2 : 1.5) : 1;
       rows.push([`Halkalar (${G.rings}), en yüksek çarpan ×${G.best || 1}`, G.score], [ok ? (rw ? "Pistte durdun" : "Pist dışına güvenli iniş") : "Sert iniş, kırık parça var", `×${mult}`]);
