@@ -238,19 +238,19 @@
       avoid.push([-62, -16, 122, 0]);
       // pist kenarında ANKA-HUT bayrakları (iki sıra)
       {
-        const drawFlag = (g, w, h, logo) => {
+        const drawFlag = (g, w, h, logo) => {   // kırmızı zemin, solda logo, sağda ANKA / HUT
           g.fillStyle = "#c8102e"; g.fillRect(0, 0, w, h);
-          g.fillStyle = "#ffffff"; g.fillRect(0, h - 30, w, 10);
           let tx = w / 2;
-          if (logo) { const lh = h * 0.62, lw = lh * logo.width / logo.height; g.drawImage(logo, 34, (h - 30 - lh) / 2, lw, lh); tx = 34 + lw + (w - 34 - lw) / 2; }
-          g.font = "900 " + (logo ? 74 : 96) + "px Segoe UI, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffffff";
-          g.fillText("ANKA", tx, h * 0.36); g.font = "700 " + (logo ? 52 : 60) + "px Segoe UI, Arial"; g.fillText("HUT", tx, h * 0.62);
+          if (logo) { const lh = h * 0.7, lw = lh * logo.width / logo.height; g.drawImage(logo, w * 0.08, (h - lh) / 2, lw, lh); tx = w * 0.08 + lw + (w * 0.92 - lw - w * 0.08) / 2 + w * 0.02; }
+          g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffffff";
+          g.font = "900 " + Math.round(h * (logo ? 0.25 : 0.3)) + "px Segoe UI, Arial"; g.fillText("ANKA", tx, h * 0.4);
+          g.font = "700 " + Math.round(h * (logo ? 0.17 : 0.19)) + "px Segoe UI, Arial"; g.fillText("HUT", tx, h * 0.66);
         };
-        const ft = canvasTex(512, 320, (g, w, h) => drawFlag(g, w, h, null));
+        const ft = canvasTex(1024, 640, (g, w, h) => drawFlag(g, w, h, null));
         const fg = new THREE.PlaneGeometry(2.6, 1.6, 32, 10); fg.translate(1.3, 0, 0);
         world.rflags = [];
         const fm = new THREE.MeshStandardMaterial({ map: ft, side: THREE.FrontSide, roughness: 0.8 });
-        const cvB = document.createElement("canvas"); cvB.width = 512; cvB.height = 320; drawFlag(cvB.getContext("2d"), 512, 320, null);
+        const cvB = document.createElement("canvas"); cvB.width = 1024; cvB.height = 640; drawFlag(cvB.getContext("2d"), 1024, 640, null);
         const ftB = new THREE.CanvasTexture(cvB); ftB.encoding = THREE.sRGBEncoding; ftB.wrapS = THREE.RepeatWrapping; ftB.repeat.x = -1;   // arka yüz: yazı ters görünmesin
         const fmB = new THREE.MeshStandardMaterial({ map: ftB, side: THREE.BackSide, roughness: 0.8 });
         if (window.ANKA_LOGO) { const im = new Image(); im.onload = () => { for (const tx of [ft, ftB]) { const cv = tx.image; drawFlag(cv.getContext("2d"), cv.width, cv.height, im); tx.needsUpdate = true; } }; im.src = window.ANKA_LOGO; }
