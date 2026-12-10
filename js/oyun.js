@@ -77,8 +77,8 @@
       const m = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), MAT(col)));
       m.position.copy(A3).add(B3).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B3.clone().sub(A3).normalize()); return m;
     };
-    const prop = (x, z, D, col) => {
-      const pv = new THREE.Group(); pv.position.set(x, 0, z); root.add(pv);
+    const prop = (x, z, D, col, y = 0) => {
+      const pv = new THREE.Group(); pv.position.set(x, y, z); root.add(pv);
       add(new THREE.Mesh(new THREE.BoxGeometry(0.012, D, D * 0.09), MAT(col)), pv);
       const sp = add(new THREE.Mesh(new THREE.ConeGeometry(D * 0.11, D * 0.22, 12), MAT("#d9dde2", { metalness: 0.4 })), pv); sp.rotation.z = -Math.PI / 2; sp.position.x = D * 0.1;
       anims.push({ pivot: pv, axis: new THREE.Vector3(1, 0, 0), prop: true, ang: 0, name: "Propeller" });
@@ -122,6 +122,23 @@
     K.gear(def, () => -h * 0.3, "#15171b");
     return K;
   }
+  function kartal(def) {   // çift motorlu, omuz kanatlı, klasik kuyruk
+    const b = def.span / 2, K = kit(), L = def.span * 0.7, xn = L * 0.34, w = 0.17, h = 0.19, ny = b * 0.36;
+    K.fus(xn, L, w, h, "#3f4d5c", [[0, 0.45], [0.06, 0.85], [0.2, 1], [0.5, 0.92], [0.82, 0.4], [1, 0.22]]);
+    K.wing({ x: 0.2, z: h * 0.32, cr: 0.33, ct: 0.19, b, sweep: 0.05, t: 0.026, dih: 3, col: "#3f4d5c", tipCol: "#f2b705", tipF: 0.12 });
+    for (const sg of [1, -1]) {   // motor nacelleri
+      const n = K.fus(0.36, 0.46, 0.1, 0.1, "#2c3540", [[0, 0.55], [0.12, 1], [0.6, 0.95], [1, 0.3]]); n.position.y = sg * ny; n.position.z = h * 0.22;
+      K.prop(0.37, h * 0.22, 0.26, "#15171b", sg * ny);
+    }
+    const xt = xn - L;
+    K.wing({ x: xt + 0.26, z: 0.03, cr: 0.2, ct: 0.13, b: b * 0.38, sweep: 0.05, t: 0.014, dih: 6, col: "#3f4d5c", tipCol: "#f2b705", tipF: 0.2 });
+    K.fin({ x: xt + 0.3, z: 0.05, cr: 0.26, ct: 0.12, h: 0.27, sweep: 0.14, t: 0.014, col: "#f2b705" });
+    K.canopy(xn - 0.24, h * 0.42, 0.34, w * 0.8, 0.13);
+    const st = K.add(new THREE.Mesh(new THREE.BoxGeometry(L * 0.8, 0.004, 0.025), MAT("#f2b705"))); st.position.set(xn - L * 0.5, w * 0.5, 0); st.rotation.x = Math.PI / 2;
+    const st2 = st.clone(); st2.position.y = -w * 0.5; K.root.add(st2);
+    K.gear(def, () => -h * 0.4, "#9aa3ad");
+    return K;
+  }
   function albatros(def) {   // planör: çok uzun ince kanat, ince kuyruk borusu, T-kuyruk
     const b = def.span / 2, K = kit(), L = def.span * 0.5, xn = L * 0.34, w = 0.1, h = 0.13;
     K.fus(xn, L, w, h, "#f6f6f6", [[0, 0.3], [0.08, 0.85], [0.2, 1], [0.38, 0.7], [0.55, 0.3], [1, 0.18]]);
@@ -144,9 +161,9 @@
     { id: "G-L", base: "E1", title: "Albatros", span: 2.6, mass: 1.9, twr: 0.55, crashV: 6, chord: 0.75, build: albatros,
       info: "Motorlu planör. Motoru zayıf, geç döner, ama gazı kesince çok uzağa süzülür.",
       stats: { "Hız": 1, "Çeviklik": 1, "Süzülme": 5, "Dayanıklılık": 3 }, spec: "Kanat 2,6 m · 1,9 kg · T-kuyruk" },
-    { id: "G-V", base: "V1", title: "Kılıç V1", twr: 0.7,
-      info: "Takımımızın TEKNOFEST uçağı. Çift kirişli, arkada itici pervane. Ağır ve kararlı.",
-      stats: { "Hız": 4, "Çeviklik": 3, "Süzülme": 3, "Dayanıklılık": 4 }, spec: "Kanat 2,2 m · 5,3 kg · itici pervane" },
+    { id: "G-V", base: "V1", title: "Kartal", twr: 0.7, build: kartal,   // uçuş ayarları eski 4. uçakla aynı
+      info: "Çift motorlu ağır uçak. Geç hızlanır ama havada çok kararlıdır.",
+      stats: { "Hız": 4, "Çeviklik": 3, "Süzülme": 3, "Dayanıklılık": 4 }, spec: "Kanat 2,2 m · 5,3 kg · çift motor" },
   ];
   PLANES.forEach((p) => { p.def = gamePlane(p); A.MODELS.push(p.def); });
   // kendi şekli olan uçaklar için kart resmi (bir kez, ekran dışında çizilir)
