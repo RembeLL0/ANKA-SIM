@@ -190,29 +190,34 @@
 <div id="settings" class="screen bgmenu">
   <div class="wrap">
     <div class="top"><h1>Kumanda <span>ve ayarlar</span></h1><button class="btn ghost back" data-go="main">← Ana menü</button></div>
-    <h2 style="margin-top:6px">Kumanda kalibrasyonu</h2>
-    <p class="note">Kumandanı (RadioMaster vb.) USB ile bağla, <b>joystick / USB HID</b> moduna al ve bir çubuğu oynat. Sonra <b>Kalibrasyonu başlat</b>:
-      sihirbaz her çubuğu tek tek oynatmanı ister, eksenleri, yönleri ve orta noktaları kendisi bulur. Kalibre edilmeyen kumanda kullanılmaz (klavye çalışır).</p>
+    <h2 style="margin-top:6px">PS / Xbox oyun kolu</h2>
+    <p class="note">Tak ve bir tuşa bas, hemen çalışır, ayar gerekmez.<br>
+      <b>Sol çubuk</b> sağa-sola: uçağı yatırıp döndürür · <b>Sol çubuk</b> kendine çek: burun kalkar, ileri it: burun iner<br>
+      <b>R2</b>: gaz ver · <b>L2</b>: gazı azalt · <b>Sağ çubuk</b> sağa-sola: yerde yön · <b>Options</b>: duraklat</p>
+    <h2>RC kumandası (RadioMaster vb.)</h2>
+    <p class="note">Kumandayı USB ile bağla ve <b>joystick / USB HID</b> modunu seç. Sonra <b>Ayarlamaya başla</b>'ya bas:
+      ekran sana hangi çubuğu nereye iteceğini tek tek söyler, gerisini kendisi ayarlar. Bir kere yapman yeter.<br>
+      <b>Sol çubuk</b> ileri-geri: gaz · sağa-sola: yerde yön &nbsp;·&nbsp; <b>Sağ çubuk</b> sağa-sola: yatış · ileri-geri: burun</p>
     <div class="row"><label>Cihaz</label><span class="val" id="gpname">— bağlı kumanda yok —</span></div>
-    <div class="row"><button class="btn" id="calStart">Kalibrasyonu başlat</button><button class="btn ghost" id="calReset">Kalibrasyonu sil</button><span class="note" id="calInfo"></span></div>
+    <div class="row"><button class="btn" id="calStart">Ayarlamaya başla</button><button class="btn ghost" id="calReset">Ayarı sil</button><span class="note" id="calInfo"></span></div>
     <div id="wizard" class="hbox" style="position:relative;display:none;margin:12px 0;padding:18px 20px;border-color:var(--red)">
       <h3 id="wzTitle" style="margin:0 0 8px;color:#fff"></h3><p id="wzText" style="margin:0 0 12px;font-size:17px;line-height:1.5"></p>
       <div class="row"><button class="btn" id="wzNext">İleri →</button><button class="btn ghost" id="wzSkip">Atla</button><button class="btn ghost" id="wzCancel">Vazgeç</button>
         <span id="wzMsg" style="color:#ff8a8a"></span></div>
     </div>
     <div class="row" style="align-items:flex-start;gap:28px;margin-top:10px">
-      <div><table class="map"><thead><tr><th>Kanal</th><th>Eksen</th><th>Ters</th><th>Değer</th></tr></thead><tbody id="maptab"></tbody></table>
+      <div><table class="map"><thead><tr><th>Hareket</th><th>Kumandadaki eksen</th><th>Ters</th><th>Şu an</th></tr></thead><tbody id="maptab"></tbody></table>
         <p class="note">Mod anahtarı: <span id="calMode"></span> · <span id="pvMode"></span></p>
-        <div class="row"><label>Ölü bölge</label><input type="range" id="dz" min="0" max="0.15" step="0.01"><span class="val" id="dzV"></span></div></div>
+        <div class="row"><label>Ortadaki boşluk</label><input type="range" id="dz" min="0" max="0.15" step="0.01"><span class="val" id="dzV"></span></div></div>
       <div style="text-align:center"><div class="row" style="gap:16px"><div class="stk"><i id="pvL"></i></div><div class="stk"><i id="pvR"></i></div></div>
-        <p class="note" style="margin:6px 0 0">Sol: gaz / istikamet · Sağ: irtifa / kanatçık<br>Sağa yatış → nokta SAĞA, burun yukarı → nokta YUKARI</p></div>
+        <p class="note" style="margin:6px 0 0">Sol kutu: sol çubuk · Sağ kutu: sağ çubuk<br>Çubuğu nereye itersen nokta da oraya gitmeli</p></div>
     </div>
     <p class="note" id="rawAxes" style="font-family:Consolas,monospace;font-size:12px"></p>
     <h2>Uçuş modu</h2>
     <div class="row"><label>Yardımlı uçuş (ArduPilot FBWA gibi: bırakınca düzler, yatış ≤45°, burun ≤20°) — uçuşta F tuşu</label><input type="checkbox" id="assist"></div>
     <h2>Hassasiyet</h2>
-    <div class="row"><label>Expo</label><input type="range" id="expo" min="0" max="0.8" step="0.05"><span class="val" id="expoV"></span>
-      <label>Oran (rate)</label><input type="range" id="rate" min="0.4" max="1" step="0.05"><span class="val" id="rateV"></span></div>
+    <div class="row"><label>Ortada yumuşaklık</label><input type="range" id="expo" min="0" max="0.8" step="0.05"><span class="val" id="expoV"></span>
+      <label>Çubuk gücü</label><input type="range" id="rate" min="0.4" max="1" step="0.05"><span class="val" id="rateV"></span></div>
     <h2>Görüntü</h2>
     <div class="row"><label>Gölgeler</label><input type="checkbox" id="shadows">
       <label>Pilot kamerasında otomatik zoom</label><input type="checkbox" id="autozoom">

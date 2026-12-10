@@ -584,6 +584,15 @@
     for (const p of pads) if (p && p.axes && p.axes.length >= 2) return p;
     return null;
   }
+  // PS / Xbox oyun kolu (standart eşleme): kalibrasyonsuz çalışır
+  const GP_DZ = 0.12;
+  function gpRead(p) {
+    const ax = (i) => { const x = p.axes[i] || 0, a = Math.abs(x); return a < GP_DZ ? 0 : Math.sign(x) * (a - GP_DZ) / (1 - GP_DZ); };
+    const bv = (i) => (p.buttons[i] ? p.buttons[i].value || (p.buttons[i].pressed ? 1 : 0) : 0);
+    return { r: ax(0), p: ax(1), y: ax(2), up: bv(7), down: bv(6), pause: bv(9) > 0.5 };
+  }
+  const isGp = (p) => p && p.mapping === "standard";
+  let gpPausePrev = false, gpHint = false;
   const expo = (x) => { x = Math.max(-1, Math.min(1, x)); return ((1 - S.expo) * x + S.expo * x * x * x) * S.rate; };
   function readInput(dt) {
     const pad = padState();
@@ -603,7 +612,14 @@
       if (auto && auto.padT0 == null) auto.padT0 = v.t;
       padMoved = auto ? Math.abs(v.t - auto.padT0) > 0.2 : false;
       if (v.mode && v.mode !== lastPadMode) { lastPadMode = v.mode; applyPadMode(v.mode); }
-    } else if (pad && !padHint && running) { padHint = true; setMsg("KUMANDA ALGILANDI", "Menüden Kumanda ayarları → Kalibrasyonu başlat; o zamana kadar klavye kullanılır"); setTimeout(() => setMsg(null), 3500); }
+    } else if (isGp(pad)) {
+      const v = gpRead(pad), anyKey = Math.abs(kb.roll) + Math.abs(kb.pitch) + Math.abs(kb.yaw) > 0.01;
+      usingPad = true;
+      if (!anyKey) { r = v.r; p = v.p; y = v.y; }
+      kb.thr = Math.max(0, Math.min(1, kb.thr + (v.up - v.down) * dt * 0.8)); t = kb.thr;
+      if (v.pause && !gpPausePrev && running) togglePause(); gpPausePrev = v.pause;
+      if (!gpHint && running) { gpHint = true; setMsg("OYUN KOLU HAZIR", "Sol çubuk: yatır ve burnu kaldır/indir · R2: gaz ver · L2: gaz azalt · Sağ çubuk: yerde sağa-sola"); setTimeout(() => setMsg(null), 4500); }
+    } else if (pad && !padHint && running) { padHint = true; setMsg("KUMANDA ALGILANDI", "RC kumandası için: menüden Kumanda ayarları → Ayarlamaya başla. O zamana kadar klavye çalışır."); setTimeout(() => setMsg(null), 3500); }
     const cl = (x) => Math.max(-1, Math.min(1, x)), tt = Math.max(0, Math.min(1, t));
     if (auto && ac && !sitl) {
       const touched = Math.abs(r) > 0.35 || Math.abs(p) > 0.35 || Math.abs(y) > 0.35 || keys.KeyW || keys.KeyS || padMoved;
@@ -867,13 +883,13 @@
 
   // ---- ayarlar + KUMANDA KALİBRASYONU ----
   // Sihirbaz: ortala → gaz aşağı/yukarı → kanatçık → irtifa → istikamet → (mod anahtarı). Eksen, yön, orta nokta ve uçlar kaydedilir.
-  const CH = [["roll", "Kanatçık"], ["pitch", "İrtifa"], ["yaw", "İstikamet"], ["thr", "Gaz"]];
+  const CH = [["roll", "Sağa-sola yatış"], ["pitch", "Burun aşağı-yukarı"], ["yaw", "Yerde sağa-sola"], ["thr", "Gaz"]];
   const WZ = [
-    { k: "rest", t: "1 / 6 · Başlangıç", d: "Gaz çubuğunu EN AŞAĞI al, diğer çubukları ORTALA ve bırak. Anahtarları normal konumuna getir. Sonra İleri." },
-    { k: "thr", t: "2 / 6 · Gaz", d: "Gaz çubuğunu yavaşça EN YUKARI çıkar, sonra tekrar EN AŞAĞI indir. Sonra İleri." },
-    { k: "roll", t: "3 / 6 · Kanatçık", d: "Kanatçık çubuğunu önce SAĞA sonuna kadar it, sonra SOLA sonuna kadar it, sonra bırak (ortaya dönsün). Sonra İleri." },
-    { k: "pitch", t: "4 / 6 · İrtifa", d: "İrtifa çubuğunu önce KENDİNE ÇEK (burun yukarı), sonra sonuna kadar İT, sonra bırak. Sonra İleri." },
-    { k: "yaw", t: "5 / 6 · İstikamet", d: "İstikamet çubuğunu önce SAĞA sonuna kadar it, sonra SOLA, sonra bırak. Sonra İleri." },
+    { k: "rest", t: "1 / 6 · Başlangıç", d: "Sol çubuğu EN AŞAĞI çek (gaz kapalı). Sağ çubuğa dokunma, ortada kalsın. Anahtarlar normal konumda olsun. Sonra İleri." },
+    { k: "thr", t: "2 / 6 · Gaz (sol çubuk ileri-geri)", d: "Sol çubuğu yavaşça EN YUKARI it, sonra tekrar EN AŞAĞI çek. Sonra İleri." },
+    { k: "roll", t: "3 / 6 · Yatış (sağ çubuk sağa-sola)", d: "Sağ çubuğu önce sonuna kadar SAĞA, sonra sonuna kadar SOLA it, sonra bırak. Sonra İleri." },
+    { k: "pitch", t: "4 / 6 · Burun (sağ çubuk ileri-geri)", d: "Sağ çubuğu önce KENDİNE ÇEK (burun kalkar), sonra sonuna kadar İLERİ it, sonra bırak. Sonra İleri." },
+    { k: "yaw", t: "5 / 6 · Yerde yön (sol çubuk sağa-sola)", d: "Sol çubuğu önce sonuna kadar SAĞA, sonra SOLA it, sonra bırak. Sonra İleri." },
     { k: "mode", t: "6 / 6 · Mod anahtarı (isteğe bağlı)", d: "Uçuş modunu değiştirmek istediğin anahtarı tüm konumlarına getir, sonra normal konuma al. Anahtar kullanmayacaksan Atla. (3 konum: Manuel / Yardımlı / Otonom · 2 konum: Yardımlı / Otonom)" },
   ];
   let wz = null;   // sihirbaz durumu
@@ -988,13 +1004,15 @@
   setInterval(() => {
     if (!$("settings").classList.contains("on")) return;
     const p = padState();
-    $("gpname").textContent = p ? p.id + (calOk(p) ? " · kalibre ✓" : S.cal && S.cal.ok ? " · BAŞKA cihaz için kalibre — yeniden kalibre et" : " · kalibre edilmedi") : "— bağlı kumanda yok (bağladıysan bir çubuğu oynat) —";
+    $("gpname").textContent = p ? p.id.replace(/\s*\(.*$/, "") + (calOk(p) ? " · ayarlı ✓" : isGp(p) ? " · oyun kolu, ayar gerekmez ✓" : S.cal && S.cal.ok ? " · başka kumanda için ayarlı, tekrar ayarla" : " · ayarlanmadı, aşağıdan Ayarlamaya başla") : "— kumanda yok: tak ve bir tuşa bas —";
     if (wz && p) wzTrack(p);
     // canlı önizleme
-    const v = p && calOk(p) ? calRead(p) : null;
+    const v = p && calOk(p) ? calRead(p) : isGp(p) ? (() => { const g = gpRead(p); return { r: g.r, p: g.p, y: g.y, t: kb.thr }; })() : null;
     CH.forEach(([k]) => { const b = $("bar_" + k); if (!b) return; const x = !v ? 0 : k === "thr" ? v.t * 2 - 1 : v[k[0]]; b.style.left = `${50 + x * 49}%`; });
     const dot = (el, x, y) => { el.style.left = `${50 + x * 42}%`; el.style.top = `${50 - y * 42}%`; };
-    if (v) { dot($("pvL"), v.y, v.t * 2 - 1); dot($("pvR"), v.r, v.p); $("pvMode").textContent = v.mode ? "Mod anahtarı: " + v.mode : ""; }
+    // noktalar çubuğun kendisini gösterir (kendine çekince nokta aşağı)
+    if (v && isGp(p) && !calOk(p)) { dot($("pvL"), v.r, -v.p); dot($("pvR"), v.y, 0); }
+    else if (v) { dot($("pvL"), v.y, v.t * 2 - 1); dot($("pvR"), v.r, -v.p); $("pvMode").textContent = v.mode ? "Mod anahtarı: " + v.mode : ""; }
     $("rawAxes").textContent = p ? "Ham eksenler: " + p.axes.map((a, i) => `${i}:${a.toFixed(2)}`).join("  ") : "";
   }, 50);
 
