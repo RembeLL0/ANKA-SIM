@@ -15,12 +15,15 @@
   .brand { position:fixed; right:22px; bottom:16px; font-size:14px; color:var(--mut); letter-spacing:.3px; z-index:50; pointer-events:none; background:rgba(14,17,22,.82); padding:5px 10px; border-radius:8px; }
   .brand b { color:var(--txt); }
   /* açılış */
+  /* açılış: oyun.js yüklenmeden önce de yeni arayüz görünsün */
+  #splash, #splash.bgmenu { background:#111315; font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif; }
+  .brand { background:none !important; padding:0 !important; font-family:Bahnschrift,"Segoe UI",sans-serif; font-size:13px !important; }
   #splash.on { display:flex; }
   #splash { align-items:center; justify-content:center; flex-direction:column; gap:18px; }
-  #splash .logo { font-size:min(14vw,120px); font-weight:900; letter-spacing:4px; line-height:1; }
+  #splash .logo { font-size:min(14vw,120px); font-weight:700; letter-spacing:0; line-height:1; font-family:"Bahnschrift SemiBold Condensed",Bahnschrift,"Arial Narrow",sans-serif; }
   #splash .logo span { color:var(--red); }
-  #splash .sub { color:var(--mut); font-size:18px; letter-spacing:6px; text-transform:uppercase; }
-  #splash .bar { width:min(60vw,420px); height:4px; background:#222831; border-radius:4px; overflow:hidden; margin-top:24px; }
+  #splash .sub { color:var(--mut); font-size:18px; letter-spacing:1px; }
+  #splash .bar { width:min(60vw,420px); height:3px; background:#222831; border-radius:0; overflow:hidden; margin-top:24px; }
   #splash .bar i { display:block; height:100%; width:0; background:var(--red); transition:width .25s; }
   /* menü */
   .wrap { max-width:1180px; margin:0 auto; padding:34px 24px 80px; }
@@ -31,7 +34,7 @@
   .sig img { height:56px; flex:none; }
   .sig .sep { width:1px; height:44px; background:rgba(255,255,255,.25); }
   .sig .team { margin-top:6px; font-size:13px; letter-spacing:4px; color:var(--mut); font-weight:700; }
-  #splash .anka { height:min(30vw,200px); margin-bottom:6px; filter:drop-shadow(0 6px 24px rgba(200,16,46,.35)); }
+  #splash .anka { height:min(30vw,200px); margin-bottom:6px; }
   .top .back { margin-left:auto; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:18px; }
   .card { display:flex; gap:16px; align-items:center; background:#1a1f27; border:1px solid var(--line); border-radius:18px; padding:14px; cursor:pointer; transition:.15s; text-align:left; color:var(--txt); font:inherit; }
@@ -128,7 +131,7 @@
 <div id="splash" class="screen bgmenu on">
   <img class="anka" src="assets/anka_beyaz.png" alt="ANKA-HUT">
   <div class="logo">ANKA<span>-SIM</span></div>
-  <div class="sub">uçuş simülatörü · ANKA-HUT</div>
+  <div class="sub">Uçuş simülatörü · ANKA-HUT</div>
   <div class="bar"><i id="load"></i></div>
 </div>
 
