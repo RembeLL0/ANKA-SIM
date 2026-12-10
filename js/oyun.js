@@ -215,7 +215,7 @@
   const RUNWAY = { x0: -62, x1: 122, y: -8, hw: 8 };
   const onRunway = (p) => p[0] > RUNWAY.x0 && p[0] < RUNWAY.x1 && Math.abs(p[1] - RUNWAY.y) < RUNWAY.hw;
   const GOREV_SURE = 240;              // sn, sıra beklemesin diye üst sınır
-  const YAKIT0 = 180, YAKIT_HALKA = 10, YAKIT_MAX = 240, HALKA_OMUR = 30;
+  const YAKIT0 = 300, YAKIT_HALKA = 0, YAKIT_MAX = 300, HALKA_OMUR = 30;
   const RUZGAR = { windSpeed: 1.5, windDir: 0, turb: 0.08 };   // pist yönünden, yandan itmesin
 
   // ================= ARAYÜZ (enjekte) =================
@@ -384,7 +384,7 @@
         <button class="gmode" data-mode="gorev"><h3>Görev</h3><div class="sub">Tamamlayan ödül alır</div>
           <ol><li>Pistten kalk, 8 halkadan sırayla geç</li><li>Kule, balon ve pankartlara çarpma</li><li>Piste in ve dur, 4 dakikan var</li><li>Uçağı parçalamadan bitirirsen ödül senin</li></ol><span class="go">Başla →</span></button>
         <button class="gmode" data-mode="sinirsiz"><h3>Sınırsız</h3><div class="sub">Günün en yüksek skoru ödül alır</div>
-          <ol><li>Halkalar bitmez, art arda geçtikçe çarpan artar (en fazla ×5); her halka için 30 sn</li><li>3 dakika yakıt, her halka +10 sn. 5. halkadan sonra turuncu zor halkalar engellerin dibine gelir, +15 sn verir</li><li>Yakıt bitince süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
+          <ol><li>5 dakikan var: kaç halka geçersen o kadar puan. Art arda geçtikçe çarpan artar (en fazla ×5)</li><li>5. halkadan sonra işler zorlaşır: kapılar, dönen pervaneler, delikli duvarlar, oynayan balonlar</li><li>Süre bitince motor durur, süzülüp in: pistte ×2, başka yerde ×1,5</li><li>Düşersen puanın kalır, çarpan almazsın</li></ol><span class="go">Başla →</span></button>
       </div>
       <div class="keys"><kbd>W</kbd> <kbd>S</kbd> gaz &nbsp; <kbd>←</kbd> <kbd>→</kbd> dönüş &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> burun &nbsp; <kbd>A</kbd> <kbd>D</kbd> yerde yön &nbsp; <kbd>C</kbd> kamera &nbsp; <kbd>Boşluk</kbd> baştan &nbsp; <kbd>Esc</kbd> duraklat<br><b>Oyun kolu (PS / Xbox):</b> sol çubuk yön, R2 gaz ver, L2 gaz azalt, Options duraklat. Takınca çalışır.<br>Tuşu bırakınca kanatlar yavaşça düzelir; takla ve spin serbest.<br><button class="btn ghost" id="gPad">Kumanda ayarları</button> <span id="gPadT"></span></div>
     </div>
@@ -500,7 +500,7 @@
     } else {
       G.list = []; G.gen = { x: ac.pos[0], y: ac.pos[1], dir: 0 }; G.n = 0;
       buildObstacles(randomObstacles()); spawn(); spawn();
-      intro("SINIRSIZ", "W ile gazı aç, hızlanınca ↓ ile kaldır. Her halka +10 sn yakıt. 5. halkadan sonra turuncu zor halkalar gelir: engellerin dibindedir, +15 sn yakıt verir.");
+      intro("SINIRSIZ", "W ile gazı aç, hızlanınca ↓ ile kaldır. 5 dakikada kaç halka geçebilirsin? 5. halkadan sonra engeller gelmeye başlar.");
     }
     paintRings(); drawHud();
   }
@@ -515,20 +515,21 @@
     g.fillStyle = "#fff"; g.font = "900 72px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 64, 68);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); s.scale.set(4, 4, 1); return s;
   }
-  function makeRing(c, prev, num) {
+  function makeRing(c, prev, num, Rr) {
+    const RR = Rr || R_RING;
     const T = A.ac.terrain, gz = T.h(c.x, c.y), C = [c.x, c.y, gz + c.alt];
     const dx = c.x - prev.x, dy = c.y - prev.y, L = Math.hypot(dx, dy) || 1, n = [dx / L, dy / L, 0];
     const grp = new THREE.Group(); grp.position.copy(A.T3(C));
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(R_RING, 0.6, 10, 56), mat);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(R_RING - 0.4, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(RR, 0.6, 10, 56), mat);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(RR - 0.4, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     const face = new THREE.Group(); face.add(torus, disc); grp.add(face);
     face.rotation.y = Math.atan2(-n[1], -n[0]);   // halka yüzü uçuş yönüne (three: X = −y, Z = −x)
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, Math.max(0.5, c.alt - R_RING), 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 }));
-    pole.position.y = -(R_RING + (c.alt - R_RING) / 2); grp.add(pole);
-    if (num) { const sp = numberSprite(num); sp.position.y = R_RING + 3; grp.add(sp); }
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, Math.max(0.5, c.alt - RR), 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 }));
+    pole.position.y = -(RR + (c.alt - RR) / 2); grp.add(pole);
+    if (num) { const sp = numberSprite(num); sp.position.y = RR + 3; grp.add(sp); }
     ringGroup.add(grp);
-    return { C, n, grp, mat, disc, born: G.t || 0, name: c.name };
+    return { C, n, grp, mat, disc, born: G.t || 0, name: c.name, R: RR };
   }
   // ---- engeller ----
   function stripeTex(c1, c2, n, vertical) {
@@ -543,8 +544,13 @@
   }
   function buildObstacles(list) {
     const T = A.ac.terrain, std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.7 }, o));
-    G.obst = list.map((o) => {
-      const gz = T.h(o.x, o.y), grp = new THREE.Group(); o = Object.assign({ gz }, o);
+    G.obst = list.map((o) => buildOne(o, T, std));
+  }
+  function addObst(list) { const T = A.ac.terrain, std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.7 }, o)); const out = list.map((o) => buildOne(o, T, std)); G.obst.push(...out); return out; }
+  function dropObst(list) { for (const o of list || []) { const i = G.obst.indexOf(o); if (i >= 0) G.obst.splice(i, 1); if (o.grp && o.grp.parent) o.grp.parent.remove(o.grp); } }
+  function buildOne(o, T, std) {
+    {
+      const gz = T.h(o.x, o.y), grp = new THREE.Group(); o = Object.assign({ gz }, o); o.grp = grp;
       if (o.k === "kule") {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r * 1.35, o.h, 14), std({ map: stripeTex("#d8262f", "#f2f2f2", 10) }));
         m.position.y = o.h / 2; m.castShadow = true; grp.add(m);
@@ -569,9 +575,30 @@
         ban.position.y = (o.top + o.z0) / 2; ban.castShadow = true; face.add(ban);
         grp.add(face); grp.position.copy(A.T3([o.x, o.y, gz]));
         face.rotation.y = Math.atan2(-o.n[1], -o.n[0]);
+      } else if (o.k === "pervane") {   // halkanın önünde dönen dört kollu pervane: zamanlamayla geç
+        const n = o.n, gzH = T.h(o.x, o.y);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, o.alt, 10), std({ color: 0x5a6068 })); pole.position.y = -o.alt / 2; grp.add(pole);
+        const yaw = new THREE.Group(); yaw.rotation.y = Math.atan2(n[0], -n[1]); grp.add(yaw);
+        const spin = new THREE.Group(); yaw.add(spin); o.spin = spin;
+        const armMat = std({ map: stripeTex("#ffd23f", "#16181b", 8), roughness: 0.5 });
+        for (let k = 0; k < 2; k++) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.5, o.L * 2, 0.7), armMat); a.rotation.x = k * Math.PI / 2; a.castShadow = true; spin.add(a); }
+        const hub = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), std({ color: 0xc8102e })); spin.add(hub);
+        grp.position.copy(A.T3([o.x, o.y, gzH + o.alt]));
+        o.upd = (t) => { o.th = t * o.w + o.ph; spin.rotation.x = o.th; };
+        o.upd(0);
+      } else if (o.k === "duvar") {   // ortasında halka deliği olan duvar: delikten geçmezsen çarparsın
+        const n = o.n, H = o.alt + o.top, W = o.W, yaw = new THREE.Group();
+        const sh = new THREE.Shape(); sh.moveTo(-W, 0); sh.lineTo(W, 0); sh.lineTo(W, H); sh.lineTo(-W, H); sh.lineTo(-W, 0);
+        const hole = new THREE.Path(); hole.absarc(0, o.alt, o.R + 0.4, 0, Math.PI * 2, true); sh.holes.push(hole);
+        const wt = stripeTex("#c8102e", "#f2f2f2", 2, true); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(1 / 5, 1 / 5);   // 2,5 m'lik dikey şeritler (UV = metre)
+        const wall = new THREE.Mesh(new THREE.ShapeGeometry(sh, 40), std({ map: wt, side: THREE.DoubleSide, roughness: 0.8 }));
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(o.R + 0.4, 0.35, 8, 48), std({ color: 0x16181b })); rim.position.y = o.alt; yaw.add(rim);
+        wall.castShadow = true; yaw.rotation.y = Math.atan2(n[0], -n[1]) + Math.PI / 2; yaw.add(wall); grp.add(yaw);
+        grp.position.copy(A.T3([o.x, o.y, gz]));
       }
+      if (o.k === "balon" && o.bob) { const base = o.alt; o.upd = (t) => { o.alt = base + o.bob * Math.sin(t * o.w + o.ph); grp.position.copy(A.T3([o.x, o.y, o.gz + o.alt])); }; }
       ringGroup.add(grp); return o;
-    });
+    }
   }
   function randomObstacles() {   // sınırsız: pist koridoru boş, alana dağılmış kule ve balonlar
     const out = [];
@@ -591,6 +618,19 @@
       const z = p[2] - o.gz;
       if (o.k === "kule" && z < o.h + 0.5 && Math.hypot(p[0] - o.x, p[1] - o.y) < o.r + m) return "Kuleye çarptın";
       if (o.k === "balon" && Math.hypot(p[0] - o.x, p[1] - o.y, z - o.alt) < o.r + m) return "Balona çarptın";
+      if (o.k === "pervane") {
+        const dx = p[0] - o.x, dy = p[1] - o.y, dz = z - o.alt, al = dx * o.n[0] + dy * o.n[1];
+        if (Math.abs(al) < 0.7 + m * 0.3) {
+          const u = -dx * o.n[1] + dy * o.n[0], rho = Math.hypot(u, dz);
+          if (rho < 1.2 + m * 0.5) return "Pervaneye çarptın";
+          if (rho < o.L + m * 0.5) { const ph = Math.atan2(dz, u) - o.th; for (let k = 0; k < 4; k++) if (rho * Math.abs(Math.sin(ph - k * Math.PI / 2)) < 0.5 + m * 0.45 && Math.cos(ph - k * Math.PI / 2) > 0) return "Pervaneye çarptın"; }
+        }
+        if (Math.hypot(dx, dy) < 0.6 + m * 0.4 && z < o.alt) return "Pervane direğine çarptın";
+      }
+      if (o.k === "duvar") {
+        const dx = p[0] - o.x, dy = p[1] - o.y, al = dx * o.n[0] + dy * o.n[1], lt = -dx * o.n[1] + dy * o.n[0], vz = z - o.alt;
+        if (Math.abs(al) < 0.6 + m * 0.3 && Math.abs(lt) < o.W + m * 0.5 && z < o.alt + o.top && Math.hypot(lt, vz) > o.R + 0.3) return "Duvara çarptın";
+      }
       if (o.k === "pankart") {
         const dx = p[0] - o.x, dy = p[1] - o.y, al = dx * o.n[0] + dy * o.n[1], lt = dx * o.s[0] + dy * o.s[1];
         if (Math.abs(al) < 0.6 + m * 0.3 && Math.abs(lt) < o.w / 2 + m && z > o.z0 - m * 0.3 && z < o.top + 0.5) return "Pankarta takıldın";
@@ -604,29 +644,46 @@
     G.list.forEach((r, k) => {
       if (r.hit) return;
       const a = k === act;
-      r.mat.color.set(r.hard ? (a ? 0xff8a1f : 0xd45f00) : a ? 0xffd23f : 0xffffff); r.mat.opacity = a ? 0.95 : G.mode === "gorev" ? 0.4 : 0.6;
+      r.mat.color.set(a ? 0xffd23f : 0xffffff); r.mat.opacity = a ? 0.95 : G.mode === "gorev" ? 0.4 : 0.6;
       r.disc.material.opacity = a ? 0.1 : 0;
     });
   }
-  // sınırsız zorluk: 5. halkadan sonra halkalar giderek engellerin dibine konur
-  const ZOR_BASLA = 5, ZOR_EK = 5;   // zor halka geçilince +5 sn fazladan yakıt
-  function spawnHard() {
-    const lvl = Math.min(1, (G.n - ZOR_BASLA) / 12), g = G.gen;
-    const cand = (G.obst || []).filter((o) => o.k !== "pankart").map((o) => ({ o, d: Math.hypot(o.x - g.x, o.y - g.y) }))
-      .filter((c) => c.d > 70 && c.d < 260 && Math.hypot(c.o.x, c.o.y) < 330);
-    if (!cand.length) return false;
-    const { o, d } = cand[Math.floor(Math.random() * cand.length)];
-    const ux = (o.x - g.x) / d, uy = (o.y - g.y) / d, side = Math.random() < 0.5 ? 1 : -1;
-    const gap = 9 - 5.5 * lvl;   // halka kenarı ile engel arası: 9 m → 3,5 m
-    const off = R_RING + o.r + gap, x = o.x - uy * side * off, y = o.y + ux * side * off;
-    const alt = o.k === "kule" ? 14 + Math.random() * Math.max(4, o.h - 26) : o.alt + (Math.random() - 0.5) * 6;
-    if (obstacleNear(x, y, alt, R_RING + 1)) return false;
-    const r = makeRing({ x, y, alt }, g, ++G.n); r.hard = true;
-    G.list.push(r); G.gen = { x, y, dir: Math.atan2(-(y - g.y), x - g.x) * 180 / Math.PI };
-    return true;
+  // sınırsız zorluk: 5. halkadan sonra her halkaya giderek zorlaşan engeller eklenir
+  const ZOR_BASLA = 5;
+  function ringR(n) { return n <= 10 ? R_RING : Math.max(4.6, R_RING - (n - 10) * 0.16); }   // 10'dan sonra halka küçülür
+  function challenge(r, n) {
+    const L = n - ZOR_BASLA; if (L < 1) return [];
+    const C = r.C, nx = r.n[0], ny = r.n[1], sx = -ny, sy = nx, R = r.R, gz = A.ac.terrain.h(C[0], C[1]), alt = C[2] - gz;
+    const k = Math.min(1, L / 14);   // 0 → 1: zorluk
+    const types = ["kapi", "balon"]; if (L >= 4) types.push("pervane"); if (L >= 7) types.push("duvar");
+    const pick = () => types[Math.floor(Math.random() * types.length)];
+    const sel = new Set([pick()]); if (L >= 9 && Math.random() < 0.35 + 0.5 * k) sel.add(pick()); if (L >= 14 && Math.random() < 0.5) sel.add(pick());
+    const out = [];
+    for (const ty of sel) {
+      if (ty === "kapi") {   // halkanın iki yanında kule: aradan geç
+        const off = R + 1.6 + (5 - 3.8 * k);
+        for (const sg of [1, -1]) out.push({ k: "kule", x: C[0] + sx * off * sg, y: C[1] + sy * off * sg, r: 1.6, h: alt + 10 + Math.random() * 8 });
+        if (L >= 6) { const d = 22 + Math.random() * 10, off2 = R + 3 + (6 - 4 * k); for (const sg of [1, -1]) out.push({ k: "kule", x: C[0] - nx * d + sx * off2 * sg, y: C[1] - ny * d + sy * off2 * sg, r: 1.6, h: alt + 8 }); }   // önünde ikinci kapı
+      } else if (ty === "balon") {   // halkanın çevresinde aşağı yukarı oynayan balonlar
+        const cnt = 3 + Math.round(2 * k), rad = R + 5 - 1.5 * k;
+        for (let i = 0; i < cnt; i++) { const a = (i / cnt) * Math.PI * 2 + Math.random(); out.push({ k: "balon", x: C[0] + sx * Math.cos(a) * rad - nx * (6 + i * 3), y: C[1] + sy * Math.cos(a) * rad - ny * (6 + i * 3), alt: alt + Math.sin(a) * rad, r: 2.6 + Math.random() * 0.8, bob: 2 + 3 * k, w: 0.8 + Math.random() * 0.8, ph: Math.random() * 6 }); }
+      } else if (ty === "pervane") {   // halkanın önünde dönen pervane
+        const d = 14 + Math.random() * 6, Lb = R + 4, sd = Math.random() < 0.5 ? 1 : -1, lo = Lb * 0.55;   // göbek yanda: kollar halkanın önünü süpürür
+        out.push({ k: "pervane", x: C[0] - nx * d + sx * lo * sd, y: C[1] - ny * d + sy * lo * sd, alt, n: r.n, L: Lb, w: (0.6 + 0.9 * k) * (Math.random() < 0.5 ? 1 : -1), ph: Math.random() * 6 });
+      } else if (ty === "duvar") {   // halka delikli duvar
+        out.push({ k: "duvar", x: C[0] + nx * 0.6, y: C[1] + ny * 0.6, alt, n: r.n, R, W: R + 10 + 6 * k, top: R + 8 });
+      }
+    }
+    return addObst(out);
+  }
+  function extraObst() {   // her 3 halkada alana yeni bir kule ya da balon
+    const g = G.gen; for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 120, x = g.x + d * Math.cos(a), y = g.y + d * Math.sin(a);
+      if (Math.hypot(x, y) > 330 || (Math.abs(y - RUNWAY.y) < 30 && x > -280 && x < 260) || obstacleNear(x, y, 30, 30) || G.list.some((r) => Math.hypot(r.C[0] - x, r.C[1] - y) < 30)) continue;
+      addObst([Math.random() < 0.5 ? { k: "kule", x, y, r: 1.6, h: 40 + Math.random() * 25 } : { k: "balon", x, y, alt: 18 + Math.random() * 30, r: 6, bob: 4, w: 0.4, ph: Math.random() * 6 }]); return;
+    }
   }
   function spawn() {   // sınırsız: önceki halkadan ileri, merkezden fazla uzaklaşmadan
-    if (G.n >= ZOR_BASLA && Math.random() < Math.min(0.9, 0.35 + 0.06 * (G.n - ZOR_BASLA)) && spawnHard()) return;
     const g = G.gen; let dir = g.dir + (Math.random() - 0.5) * 100, d = 130 + Math.random() * 70;
     let x = g.x + d * Math.cos(dir * Math.PI / 180), y = g.y - d * Math.sin(dir * Math.PI / 180);
     if (Math.hypot(x, y) > 320) {   // merkeze doğru kır
@@ -636,8 +693,10 @@
     const alt = 12 + Math.random() * 46;
     if (obstacleNear(x, y, alt, 24) && (G.spawnTry = (G.spawnTry || 0) + 1) < 12) { G.gen.dir += 35; return spawn(); }
     G.spawnTry = 0;
-    const r = makeRing({ x, y, alt }, g, ++G.n);
+    const n = ++G.n, r = makeRing({ x, y, alt: Math.max(alt, n > ZOR_BASLA ? 16 : 0) }, g, n, ringR(n));
     G.list.push(r); G.gen = { x, y, dir };
+    r.obs = challenge(r, n);
+    if (n > ZOR_BASLA && n % 3 === 0) extraObst();
   }
   function fade(r) { r.hit = true; r.mat.color.set(0x3ccf6e); r.mat.opacity = 0.35; r.disc.material.opacity = 0; setTimeout(() => ringGroup && ringGroup.remove(r.grp), 1200); }
 
@@ -707,6 +766,7 @@
       if (t.pitch < -15 && t.airspeed > 8) { ac.crash("Burun üstü yere çakıldın"); return; }
     }
     G.wasGround = ac.onGround; G.vzPrev = t.vz;
+    for (const o of G.obst || []) if (o.upd) o.upd(G.t);   // dönen pervane, oynayan balon
       ac.brake = ac.onGround && ac.throttle < 0.15;   // yerde gaz kesilince fren: iniş sonrası çabuk dursun
 
     if (G.mode === "gorev") {
@@ -727,24 +787,23 @@
       if (G.t > GOREV_SURE && !G.ending) fail("SÜRE DOLDU", `${fmtT(GOREV_SURE)} içinde tamamlanamadı`);
     } else {
       // yakıt: kalkıştan sonra akar; bitince motor durur (batarya 0)
-      if (G.airborne && G.fuel > 0) { G.fuel = Math.max(0, G.fuel - dt); if (G.fuel === 0) { A.setMsg("YAKIT BİTTİ", "Süzülerek in. Pistte durursan ×2, başka yerde ×1,5"); setTimeout(() => G.on && !G.ending && A.setMsg(null), 3500); } }
+      if (G.airborne && G.fuel > 0) { G.fuel = Math.max(0, G.fuel - dt); if (G.fuel === 0) { A.setMsg("SÜRE BİTTİ", "Motor durdu. Süzülerek in: pistte durursan ×2, başka yerde ×1,5"); setTimeout(() => G.on && !G.ending && A.setMsg(null), 3500); } }
       ac.battery = G.fuel > 0 ? 1 : 0;
       // sıradaki halka (liste başı): süresi sıra ona geldiğinde başlar; ıskalama sadece onda sayılır
       if (G.list[0] && G.list[0].head == null) G.list[0].head = G.t;
       for (let k = 0; k < G.list.length; k++) {
         const r = G.list[k], lat = cross(r, G.prev, p);
-        const hit = lat != null && lat < R_RING + 0.8;
+        const hit = lat != null && lat < r.R + 0.8;
         const miss = !hit && k === 0 && lat != null && lat < 30;          // halkanın hemen yanından geçti
         const old = !hit && k === 0 && G.t - r.head > HALKA_OMUR;       // süresi doldu
         if (!(hit || miss || old)) continue;
         if (hit) {
-          const center = Math.round(50 * cl(1 - lat / R_RING, 0, 1)), pts = (100 + center) * G.combo;
+          const center = Math.round(50 * cl(1 - lat / r.R, 0, 1)), pts = (100 + center) * G.combo;
           G.score += pts; G.rings++; popup(`+${pts}` + (G.combo > 1 ? `  ×${G.combo}` : ""));
-          if (G.fuel > 0) G.fuel = Math.min(YAKIT_MAX, G.fuel + YAKIT_HALKA + (r.hard ? ZOR_EK : 0));
-          if (r.hard) setTimeout(() => G.on && popup(`Zor halka · +${YAKIT_HALKA + ZOR_EK} sn yakıt`, "#ff9a3c"), 650);
           G.combo = Math.min(5, G.combo + 1); G.best = Math.max(G.best, G.combo);
         } else { G.combo = 1; G.missed++; popup(old ? "Halkanın süresi doldu, çarpan sıfırlandı" : "Iskaladın, çarpan sıfırlandı", "#ff8a8a"); }
         fade(r); G.list.splice(k, 1); k--;
+        if (r.obs) { const ob = r.obs; setTimeout(() => dropObst(ob), 2500); }   // geçilen halkanın engelleri kalkar
         if (old) G.gen = { x: p[0], y: p[1], dir: t.heading };   // süresi dolan halka: yenisini uçağın önüne koy
         spawn(); if (G.list[0] && G.list[0].head == null) G.list[0].head = G.t; paintRings();
       }
@@ -764,7 +823,7 @@
       h += `<div><span class="k">HALKA</span><b>${G.rings}/${COURSE.length}</b></div><div><span class="k">SÜRE</span><b>${fmtT(Math.max(0, GOREV_SURE - G.t))}</b></div>`;
     } else {
       h += `<div><span class="k">KOMBO</span><b class="combo">×${G.combo}</b></div><div><span class="k">HALKA</span><b>${G.rings}</b></div>
-        <div><span class="k">YAKIT ${Math.ceil(G.fuel)} sn</span><div id="gFuel"><i style="width:${(G.fuel / YAKIT_MAX) * 100}%;background:${G.fuel < 12 ? "#ff6b6b" : G.fuel < 25 ? "#ffd23f" : "#3ccf6e"}"></i></div></div>`;
+        <div><span class="k">SÜRE ${fmtT(Math.ceil(G.fuel))}</span><div id="gFuel"><i style="width:${(G.fuel / YAKIT_MAX) * 100}%;background:${G.fuel < 12 ? "#ff6b6b" : G.fuel < 25 ? "#ffd23f" : "#3ccf6e"}"></i></div></div>`;
     }
     $("gHud").innerHTML = h;
     // yön oku
