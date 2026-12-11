@@ -224,7 +224,12 @@
     <h2>Görüntü</h2>
     <div class="row"><label>Gölgeler</label><input type="checkbox" id="shadows">
       <label>Pilot kamerasında otomatik zoom</label><input type="checkbox" id="autozoom">
-      <label>Çizim kalitesi</label><select id="quality"><option value="0.75">Hızlı</option><option value="1">Normal</option><option value="1.5">Yüksek</option></select></div>
+      <label>Çizim kalitesi</label><select id="quality"><option value="0.5">Çok hızlı</option><option value="0.75">Hızlı</option><option value="1">Normal</option><option value="1.5">Yüksek</option></select></div>
+    <div class="row"><label>Kare hızı sınırı</label><select id="fpsCap"><option value="0">Ekran yenileme hızı</option><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option></select>
+      <label>FPS göstergesi</label><input type="checkbox" id="showFps">
+      <label>Yavaşsa kaliteyi otomatik düşür</label><input type="checkbox" id="autoPerf"></div>
+    <p class="note" style="margin-top:-6px">Oyun takılıyorsa: <b>Çizim kalitesi</b>'ni Hızlı ya da Çok hızlı yap, <b>Gölgeler</b>'i kapat.
+      Laptop ısınıyor ya da fan çok dönüyorsa kare hızını <b>60</b>'a sabitle. Kalite ve gölge değişikliği en iyi oyunu yeniden açınca oturur.</p>
     <h2>Klavye</h2>
     <p class="note"><kbd>←</kbd><kbd>→</kbd> kanatçık · <kbd>↑</kbd><kbd>↓</kbd> irtifa (↑ = burun aşağı) · <kbd>A</kbd><kbd>D</kbd> istikamet ·
       <kbd>W</kbd><kbd>S</kbd> gaz · <kbd>Boşluk</kbd> fırlat / pist başı · <kbd>C</kbd> kamera · <kbd>R</kbd> sıfırla · <kbd>F</kbd> yardımlı/manuel · <kbd>O</kbd> otonom · <kbd>H</kbd> hasar · <kbd>Esc</kbd> duraklat</p>

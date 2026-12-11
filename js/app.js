@@ -10,7 +10,7 @@
   };
 
   // ================= AYARLAR =================
-  const S = Object.assign({ invPitch: false, expo: 0.3, rate: 0.85, shadows: true, autozoom: true, quality: 1, assist: true,
+  const S = Object.assign({ invPitch: false, fpsCap: 0, showFps: false, autoPerf: true, expo: 0.3, rate: 0.85, shadows: true, autozoom: true, quality: 1, assist: true,
     cal: null }, store.get("settings", {}));
   const saveS = () => store.set("settings", S);
 
@@ -23,10 +23,13 @@
 
   // ================= RENDER =================
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * S.quality));
+  // çözünürlük: kalite × ekran ölçeği × otomatik düşürme (dyn); yüksek dışında 1,25 ile sınırlı
+  let dyn = 1;
+  const applyPR = () => renderer.setPixelRatio(Math.max(0.4, Math.min(S.quality >= 1.5 ? 2 : 1.25, window.devicePixelRatio * S.quality) * dyn));
+  applyPR();
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = S.shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = S.quality < 1 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -128,7 +131,7 @@
     scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x55623a, 0.35));
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.4);
     sun.castShadow = S.shadows;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(S.quality < 1 ? 1024 : 2048, S.quality < 1 ? 1024 : 2048);
     const sc = sun.shadow.camera; sc.left = sc.bottom = -22; sc.right = sc.top = 22; sc.near = 1; sc.far = 400;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
     scene.add(sun); scene.add(sun.target);
@@ -359,7 +362,7 @@
         m4.compose(T3([x, y, hh - 0.1]), qq, new THREE.Vector3(s, s * (0.9 + rnd() * 0.25), s)); im.setMatrixAt(i, m4);
         const kb = 0.75 + rnd() * 0.4; cc.setRGB(kb * (0.9 + rnd() * 0.2), kb, kb * (0.85 + rnd() * 0.2)); im.setColorAt(i, cc);
       });
-      im.castShadow = key !== "b"; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+      im.castShadow = false; im.receiveShadow = true;   // gölge kamerası uçağın çevresindeki 44 m: binlerce ağacı her karede gölgeye çizmek boşa im.frustumCulled = false; scene.add(im);
     }
     // ---- uzun çim öbekleri (pilot çevresinde ve saha kenarında) ----
     {
@@ -735,8 +738,35 @@
   // ================= DÖNGÜ =================
   let last = performance.now();
   const tmp = new THREE.Vector3();
+  // kare hızı: sınır, gösterge, yavaş bilgisayarda otomatik kalite düşürme
+  let nextDraw = 0, fpsN = 0, fpsT = 0, fpsNow = 60, slowSec = 0, perfMsg = false;
+  const fpsEl = document.createElement("div"); fpsEl.id = "fpsBox";
+  fpsEl.style.cssText = "position:fixed;left:8px;top:8px;z-index:50;font:600 13px Bahnschrift,Segoe UI,sans-serif;color:#fff;background:rgba(17,19,21,.75);padding:3px 8px;pointer-events:none;display:none";
+  document.body.appendChild(fpsEl);
+  function perfTick(now) {
+    fpsN++; if (!fpsT) fpsT = now;
+    if (now - fpsT < 1000) return;
+    fpsNow = (fpsN * 1000) / (now - fpsT); fpsN = 0; fpsT = now;
+    fpsEl.style.display = S.showFps ? "block" : "none"; if (S.showFps) fpsEl.textContent = Math.round(fpsNow) + " FPS";
+    if (!S.autoPerf || !running || paused) { slowSec = 0; return; }
+    const hedef = Math.min(45, (S.fpsCap || 60) * 0.8);
+    slowSec = fpsNow < hedef ? slowSec + 1 : 0;
+    if (slowSec >= 2) {   // 2 sn üst üste yavaşsa bir kademe düşür
+      slowSec = 0;
+      if (dyn > 0.55) { dyn = Math.max(0.5, dyn - 0.15); applyPR(); }
+      else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); }); }
+      else return;
+      if (!perfMsg) { perfMsg = true; setMsg("GÖRÜNTÜ HAFİFLETİLDİ", "Oyun akıcı olsun diye kalite otomatik düşürüldü · Ayarlar → Görüntü"); setTimeout(() => setMsg(null), 3000); }
+    }
+  }
   function loop(now) {
     requestAnimationFrame(loop);
+    if (S.fpsCap) {   // kare hızı sınırı: zamanı gelmeyen kareyi atla
+      const iv = 1000 / S.fpsCap;
+      if (now < nextDraw - 1) return;
+      nextDraw = Math.max(nextDraw + iv, now - iv);
+    }
+    perfTick(now);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!running) { renderMenuBg(dt); return; }
     let inp = readInput(dt);
@@ -1000,7 +1030,10 @@
     $("autozoom").onchange = (e) => { S.autozoom = e.target.checked; saveS(); };
     $("assist").onchange = (e) => { S.assist = e.target.checked; saveS(); };
     if ($("invPitch")) $("invPitch").onchange = (e) => { S.invPitch = e.target.checked; saveS(); };
-    $("quality").onchange = (e) => { S.quality = +e.target.value; renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * S.quality)); saveS(); };
+    $("quality").onchange = (e) => { S.quality = +e.target.value; dyn = 1; applyPR(); saveS(); };
+    if ($("fpsCap")) { $("fpsCap").value = S.fpsCap; $("fpsCap").onchange = (e) => { S.fpsCap = +e.target.value; nextDraw = 0; saveS(); }; }
+    if ($("showFps")) { $("showFps").checked = S.showFps; $("showFps").onchange = (e) => { S.showFps = e.target.checked; fpsEl.style.display = S.showFps ? "block" : "none"; saveS(); }; }
+    if ($("autoPerf")) { $("autoPerf").checked = S.autoPerf; $("autoPerf").onchange = (e) => { S.autoPerf = e.target.checked; if (!S.autoPerf) { dyn = 1; applyPR(); } saveS(); }; }
     upd();
   }
   setInterval(() => {
