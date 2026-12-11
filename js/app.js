@@ -969,8 +969,9 @@
     else if (k === "thr") {
       const a = bestAxis([]);
       if (a < 0) { $("wzMsg").textContent = "Gaz hareketi algılanmadı — çubuğu sonuna kadar oynatıp tekrar dene."; wz.st = null; return; }
-      const lo = wz.rest[a], hi = Math.abs(s.max[a] - lo) > Math.abs(s.min[a] - lo) ? s.max[a] : s.min[a];
-      C.thr = { axis: a, lo, hi };
+      // yön: çubuk ilk önce YUKARI itildi; o uç = tam gaz, öbür uç = gaz kapalı (başlangıçta çubuk nerede olursa olsun)
+      const up = s.first[a] || (Math.abs(s.max[a] - wz.rest[a]) >= Math.abs(s.min[a] - wz.rest[a]) ? 1 : -1);
+      C.thr = up > 0 ? { axis: a, lo: s.min[a], hi: s.max[a] } : { axis: a, lo: s.max[a], hi: s.min[a] };
     } else if (k === "roll" || k === "pitch" || k === "yaw") {
       const a = bestAxis(used());
       if (a < 0) { $("wzMsg").textContent = "Hareket algılanmadı — çubuğu iki yöne de sonuna kadar oynatıp tekrar dene."; wz.st = null; return; }
@@ -1006,11 +1007,15 @@
     CH.forEach(([k, t]) => {
       const c = C && C[k];
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${t}</td><td>${c ? "Eksen " + c.axis : "—"}</td><td>${c && k !== "thr" ? `<input type="checkbox" data-inv="${k}" ${c.sign < 0 ? "checked" : ""}>` : ""}</td>
+      tr.innerHTML = `<td>${t}</td><td>${c ? "Eksen " + c.axis : "—"}</td><td>${c ? `<input type="checkbox" data-inv="${k}" ${(k === "thr" ? c.inv : c.sign < 0) ? "checked" : ""}>` : ""}</td>
         <td><div class="axbar"><i id="bar_${k}"></i></div></td>`;
       tb.appendChild(tr);
       const inv = tr.querySelector("[data-inv]");
-      if (inv) inv.onchange = (e) => { S.cal[k].sign = e.target.checked ? -1 : 1; saveS(); };
+      if (inv) inv.onchange = (e) => {
+        if (k === "thr") { const T = S.cal.thr; if (!!T.inv !== e.target.checked) { [T.lo, T.hi] = [T.hi, T.lo]; T.inv = e.target.checked; } }   // gaz: iki ucu yer değiştir
+        else S.cal[k].sign = e.target.checked ? -1 : 1;
+        saveS();
+      };
     });
     $("calMode").textContent = C && C.mode ? (C.mode.btn != null ? `Düğme ${C.mode.btn}` : `Eksen ${C.mode.axis}`) + (C.mode.pos3 ? " · 3 konum: Manuel / Yardımlı / Otonom" : " · 2 konum: Yardımlı / Otonom") : "yok (klavyede F / O tuşları)";
     $("dz").value = (C && C.dz) ?? 0.04; $("dzV").textContent = $("dz").value;
