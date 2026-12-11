@@ -740,11 +740,17 @@
   const fpsEl = document.createElement("div"); fpsEl.id = "fpsBox";
   fpsEl.style.cssText = "position:fixed;left:8px;top:8px;z-index:50;font:600 13px Bahnschrift,Segoe UI,sans-serif;color:#fff;background:rgba(17,19,21,.75);padding:3px 8px;pointer-events:none;display:none";
   document.body.appendChild(fpsEl);
+  // hangi ekran kartı çiziyor: yazılımla çizim (SwiftShader vb.) 10 FPS'te takılır
+  const gpuName = (() => { try { const gl = renderer.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { return "?"; } })();
+  const gpuShort = gpuName.replace(/^ANGLE \(/, "").replace(/\)$/, "").replace(/Direct3D.*$/i, "").replace(/\s*\(0x[0-9a-f]+\)/i, "").replace(/^(NVIDIA|AMD|Intel),\s*/i, "").replace(/,\s*$/, "").trim().slice(0, 60);
+  const softGpu = /swiftshader|software|llvmpipe|basic render/i.test(gpuName);
+  let softWarned = false;
   function perfTick(now) {
     fpsN++; if (!fpsT) fpsT = now;
     if (now - fpsT < 1000) return;
     const f = (fpsN * 1000) / (now - fpsT); fpsN = 0; fpsT = now;
-    fpsEl.style.display = S.showFps ? "block" : "none"; if (S.showFps) fpsEl.textContent = Math.round(f) + " FPS";
+    fpsEl.style.display = S.showFps ? "block" : "none"; if (S.showFps) fpsEl.textContent = Math.round(f) + " FPS · " + gpuShort;
+    if (softGpu && running && !softWarned) { softWarned = true; setMsg("EKRAN KARTI KULLANILMIYOR", "Oyun işlemciyle çiziliyor, bu yüzden yavaş. Ekran kartı sürücüsünü güncelle; tarayıcıda Ayarlar → Sistem → Donanım hızlandırmayı aç."); setTimeout(() => setMsg(null), 7000); }
   }
   function loop(now) {
     requestAnimationFrame(loop);

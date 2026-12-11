@@ -19,5 +19,9 @@ function createWindow() {
   });
 }
 
+// ekran kartı: engelli listedeki kartları da kullan, laptopta güçlü kartı (NVIDIA/AMD) seç
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
+app.commandLine.appendSwitch("force_high_performance_gpu");
+app.commandLine.appendSwitch("enable-gpu-rasterization");
 app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());
